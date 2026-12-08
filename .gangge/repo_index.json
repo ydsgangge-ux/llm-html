@@ -1,0 +1,31 @@
+{
+ "version": 2,
+ "files": {
+  "q4代理.js": {
+   "symbols": [],
+   "imports": [],
+   "exports": [],
+   "path": "q4代理.js",
+   "lang": "javascript",
+   "lines": 45,
+   "mtime": 1796696860.9857883
+  },
+  "本地大模型工作台.html": {
+   "symbols": [],
+   "imports": [],
+   "path": "本地大模型工作台.html",
+   "lang": "html",
+   "lines": 2319,
+   "mtime": 1796696939.929393
+  },
+  "龟壳摇卦.html": {
+   "symbols": [],
+   "imports": [],
+   "path": "龟壳摇卦.html",
+   "lang": "html",
+   "lines": 1049,
+   "mtime": 1795775836.9074123
+  }
+ },
+ "timestamp": "2026-12-08T13:00:55.411688"
+}
