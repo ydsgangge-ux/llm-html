@@ -478,7 +478,7 @@ function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v,(key,val)=>(val instanceof Blob||val instanceof File)?undefined:val));return true;}catch(e){return false;}}
 
 const DEFAULTS={
-  baseUrl:'http://192.168.1.216:8080/v1',apiKey:'',model:'qwen4-35b-a3b',
+  baseUrl:'http://127.0.0.1:8011/v1',apiKey:'',model:'qwen4-35b-a3b',
   contextLimit:1048576,dailyLimit:1000,
   temperature:0.5,topP:0.95,maxTokens:2048,presencePenalty:0,frequencyPenalty:0,
   stream:true,thinking:false,vision:true,autoTrim:true,thinkParams:true,
