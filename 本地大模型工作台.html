@@ -148,9 +148,36 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .chk.on{background:var(--acc);border-color:var(--acc);position:relative}
 .chk.on::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(40deg)}
 .code{margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code)}
-.code-hd{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.code-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.code-hd>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-actions{display:flex;align-items:center;gap:2px;flex:none}
 .code pre{padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
 .code pre code{background:none;border:none;padding:0;font-size:inherit}
+.artifact-list{display:flex;flex-direction:column;gap:10px}
+.artifact{border:1px solid var(--line);border-radius:10px;background:var(--panel2);overflow:hidden}
+.artifact-hd{display:flex;align-items:center;gap:8px;padding:8px}
+.artifact-hd .inp{flex:1;min-width:0}
+.artifact-meta{font-size:11px;color:var(--faint);white-space:nowrap}
+.artifact pre{margin:0;padding:10px 12px;max-height:220px;overflow:auto;background:var(--code);font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre}
+.local-status{font-size:12.5px;color:var(--dim);padding:10px 2px}
+.local-list{display:flex;flex-direction:column;gap:8px}
+.local-item{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px;display:flex;gap:10px;align-items:flex-start}
+.local-item.blocked{border-color:rgba(245,176,65,.4)}
+.local-main{min-width:0;flex:1}
+.local-main b{display:flex;align-items:center;gap:6px;font-size:13px}
+.local-main b svg{width:14px;height:14px;color:var(--acc)}
+.local-main span{display:block;margin-top:3px;font:11.5px var(--mono);color:var(--dim);word-break:break-all}
+.local-main small{display:block;margin-top:4px;color:var(--faint);font-size:11px;line-height:1.6}
+.local-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.local-tag{font:11px var(--mono);color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+.local-manual{border-top:1px dashed var(--line);margin-top:14px;padding-top:14px}
+.local-manual h4{font-size:12.5px;color:var(--dim);margin-bottom:10px}
+.local-presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.w-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.w-actions .btn{padding:8px 14px}
+.btn-connect{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;border:1px solid var(--line2);color:var(--acc2);background:var(--panel);font-size:12.5px;white-space:nowrap;transition:.15s}
+.btn-connect:hover{border-color:var(--acc);background:var(--hover)}
+.btn-connect svg{width:14px;height:14px}
 
 /* 欢迎页 */
 .welcome{max-width:760px;margin:6vh auto 0;text-align:center}
@@ -331,6 +358,11 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
   .app.side-open .sidebar{transform:none}
   .hint{display:none}
   .msg.user .bubble{max-width:90%}
+  .btn-connect span{display:none}
+  .btn-connect{padding:6px 8px}
+  .artifact-hd{flex-wrap:wrap}
+  .artifact-meta{display:none}
+  .artifact-hd .inp{flex-basis:100%}
 }
 </style>
 </head>
@@ -359,8 +391,10 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
       <button class="ibtn" id="btnSide" title="侧栏"></button>
       <div class="title-wrap"><div class="title" id="chatTitle">新会话</div><div class="sub" id="chatSub"></div></div>
       <div class="top-actions">
+        <button class="btn-connect" id="btnConnect" title="自动扫描并连接本机运行的大模型"></button>
         <select class="sel" id="modelSel" title="模型"></select>
         <span class="status" id="statusPill"><i></i><span>未连接</span></span>
+        <button class="ibtn" id="btnMonitor" title="运行监控（浏览器拦截时用 启动监控.bat）"></button>
         <button class="ibtn" id="btnExport" title="导出 / 复制"></button>
         <button class="ibtn" id="btnCompress" title="把当前会话压缩成笔记"></button>
         <button class="ibtn" id="btnPanel" title="参数面板"></button>
@@ -427,6 +461,11 @@ function fmtDur(ms){return ms<1000?Math.round(ms)+' ms':(ms/1000).toFixed(2)+' s
 function fmtClock(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('超时')),ms))]);}
+async function fetchWithTimeout(url,options={},ms=1800){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(url,Object.assign({},options,{signal:ac.signal,cache:'no-store'}));}
+  finally{clearTimeout(timer);}
+}
 function toast(msg,type='info',ms=3800){
   const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;
   $('#toasts').appendChild(el);
@@ -469,7 +508,8 @@ const ICONS={
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   play:'<path d="M7 4v16l13-8z"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
-  pin:'<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 15v5"/>'
+  pin:'<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 15v5"/>',
+  pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>'
 };
 function icon(n,cls=''){return `<svg viewBox="0 0 24 24" class="${cls}">${ICONS[n]||''}</svg>`;}
 
@@ -478,10 +518,10 @@ function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v,(key,val)=>(val instanceof Blob||val instanceof File)?undefined:val));return true;}catch(e){return false;}}
 
 const DEFAULTS={
-  baseUrl:'http://127.0.0.1:8011/v1',apiKey:'',model:'qwen4-35b-a3b',
+  apiType:'openai',baseUrl:'',apiKey:'',model:'',
   contextLimit:1048576,dailyLimit:1000,
   temperature:0.5,topP:0.95,maxTokens:2048,presencePenalty:0,frequencyPenalty:0,
-  stream:true,thinking:false,vision:true,autoTrim:true,thinkParams:true,
+  stream:true,thinking:false,vision:true,autoTrim:true,
   systemPrompt:'你是一个严谨、务实的工程文档助手。回答要点清晰、结论明确；引用原文时保持原句；不确定的地方直接说明不确定，不要编造。',
   theme:'dark',ocrLang:'chi_sim+eng',ocrUrl:'',pdfJsUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs',asrModel:'whisper-1',
   sideOpen:true,panelOpen:true
@@ -512,15 +552,135 @@ const state={
   batch:{running:false,results:[],abort:null},
   rec:null,tab:'params',conn:null,warnedQuota:false,lib:{ocr:null,pdf:null},lastDropped:0
 };
-if(!Array.isArray(state.sessions))state.sessions=[];
+if(!Array.isArray(state.sessions))state.sessions=[];state.storage='localStorage';
 
+/* ---------- 会话存储层：IndexedDB 优先，不可用时回退 localStorage ---------- */
+const IDB={name:'llmstudio',ver:1,store:'sessions',meta:'meta'};
+let idbConn=null,idbUnavailable=false,idbQueue=Promise.resolve();
+function storageSafe(v){
+  try{return JSON.parse(JSON.stringify(v,(k,val)=>(typeof Blob!=='undefined'&&(val instanceof Blob||val instanceof File))?undefined:val));}
+  catch(e){return v;}
+}
+function idbOpen(){
+  if(idbConn)return Promise.resolve(idbConn);
+  if(idbUnavailable)return Promise.reject(new Error('IndexedDB 不可用'));
+  if(typeof indexedDB==='undefined'){idbUnavailable=true;return Promise.reject(new Error('浏览器不支持 IndexedDB'));}
+  return new Promise((res,rej)=>{
+    let req;
+    try{req=indexedDB.open(IDB.name,IDB.ver);}
+    catch(e){idbUnavailable=true;rej(e);return;}
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains(IDB.store))db.createObjectStore(IDB.store,{keyPath:'id'});
+      if(!db.objectStoreNames.contains(IDB.meta))db.createObjectStore(IDB.meta,{keyPath:'key'});
+    };
+    req.onsuccess=()=>{
+      const db=req.result;
+      db.onversionchange=()=>{try{db.close();}catch(e){} if(idbConn===db)idbConn=null;};
+      idbConn=db;res(db);
+    };
+    req.onerror=()=>{idbUnavailable=true;rej(req.error||new Error('IndexedDB 打开失败'));};
+    req.onblocked=()=>{idbUnavailable=true;rej(new Error('IndexedDB 被其他标签页阻塞'));};
+  });
+}
+function idbGetAll(){
+  return idbOpen().then(db=>new Promise((res,rej)=>{
+    let q;
+    try{q=db.transaction(IDB.store,'readonly').objectStore(IDB.store).getAll();}
+    catch(e){rej(e);return;}
+    q.onsuccess=()=>res(Array.isArray(q.result)?q.result:[]);
+    q.onerror=()=>rej(q.error||new Error('IndexedDB 读取失败'));
+  }));
+}
+function idbMetaGet(key){
+  return idbOpen().then(db=>new Promise((res,rej)=>{
+    let q;
+    try{q=db.transaction(IDB.meta,'readonly').objectStore(IDB.meta).get(key);}
+    catch(e){rej(e);return;}
+    q.onsuccess=()=>res(q.result?q.result.value:null);
+    q.onerror=()=>rej(q.error||new Error('IndexedDB 元数据读取失败'));
+  }));
+}
+function idbMetaSet(key,value){
+  return idbOpen().then(db=>new Promise((res,rej)=>{
+    let tx;
+    try{tx=db.transaction(IDB.meta,'readwrite');}catch(e){rej(e);return;}
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error||new Error('IndexedDB 元数据写入失败'));
+    tx.onabort=()=>rej(tx.error||new Error('IndexedDB 元数据写入中止'));
+    try{tx.objectStore(IDB.meta).put({key,value});}catch(e){try{tx.abort();}catch(_){} rej(e);}
+  }));
+}
+function idbReplaceAll(list){
+  return idbOpen().then(db=>new Promise((res,rej)=>{
+    let tx;
+    try{tx=db.transaction(IDB.store,'readwrite');}catch(e){rej(e);return;}
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error||new Error('IndexedDB 写入失败'));
+    tx.onabort=()=>rej(tx.error||new Error('IndexedDB 写入中止'));
+    try{
+      const st=tx.objectStore(IDB.store);
+      st.clear();
+      for(const s of (list||[]))if(s&&s.id)st.put(s);
+    }catch(e){try{tx.abort();}catch(_){} rej(e);}
+  }));
+}
+async function loadSessions(){
+  try{await idbOpen();}
+  catch(e){
+    state.storage='localStorage';
+    const fb=lsGet(LS.sessions,[]);
+    state.sessions=Array.isArray(fb)?fb:[];
+    return state.sessions;
+  }
+  try{
+    const migrated=await idbMetaGet('migrated');
+    let list=await idbGetAll();
+    if(!migrated){
+      const legacy=lsGet(LS.sessions,[]);
+      if(Array.isArray(legacy)&&legacy.length){
+        const seen=new Set(list.map(s=>s&&s.id));
+        for(const s of legacy){if(s&&s.id&&!seen.has(s.id)){list.push(storageSafe(s));seen.add(s.id);}}
+        await idbReplaceAll(list);
+        const verify=await idbGetAll();
+        if(verify.length<list.length)throw new Error('迁移校验失败');
+        await idbMetaSet('migrated',Date.now());
+        if(list.length){
+          try{localStorage.removeItem(LS.sessions);}catch(e){}
+          toast('已把 '+list.length+' 个历史会话迁移到 IndexedDB','ok',4200);
+        }
+      }else await idbMetaSet('migrated',Date.now());
+    }
+    if(list.length)state.sessions=list;
+    else if(state.sessions.length)await idbReplaceAll(storageSafe(state.sessions));
+    state.storage='indexedDB';
+  }catch(e){
+    state.storage='localStorage';
+    const fb=lsGet(LS.sessions,[]);
+    state.sessions=Array.isArray(fb)?fb:(state.sessions||[]);
+    toast('读取 IndexedDB 失败，已回退到浏览器本地存储。','warn',5200);
+  }
+  return state.sessions;
+}
 const saveSessions=debounce(()=>persistSessions(),300);
-function persistSessions(){
-  if(lsSet(LS.sessions,state.sessions))return;
-  const slim=state.sessions.map(s=>Object.assign({},s,{messages:s.messages.map(m=>Object.assign({},m,{attachments:(m.attachments||[]).map(a=>a.dataUrl?Object.assign({},a,{dataUrl:null,stripped:true}):a)}))}));
+function persistFallbackLocal(list){
+  const raw=Array.isArray(list)?list:state.sessions;
+  if(lsSet(LS.sessions,raw))return;
+  const slim=raw.map(s=>Object.assign({},s,{messages:(s.messages||[]).map(m=>Object.assign({},m,{attachments:(m.attachments||[]).map(a=>a.dataUrl?Object.assign({},a,{dataUrl:null,stripped:true}):a)}))}));
   if(lsSet(LS.sessions,slim)){
     if(!state.warnedQuota){state.warnedQuota=true;toast('浏览器存储空间不足，历史消息里的原图改为只保留缩略图。','warn',6500);}
   }else toast('会话保存失败：浏览器本地存储已满，建议导出后清理旧会话。','err',6000);
+}
+function persistSessions(){
+  const snapshot=storageSafe(state.sessions);
+  idbQueue=idbQueue.then(()=>idbReplaceAll(snapshot)).then(()=>{
+    try{if(localStorage.getItem(LS.sessions)!==null)localStorage.removeItem(LS.sessions);}catch(e){}
+    state.storage='indexedDB';
+  }).catch(()=>{
+    state.storage='localStorage';
+    persistFallbackLocal(snapshot);
+  });
+  return idbQueue;
 }
 function curSession(){return state.sessions.find(s=>s.id===state.activeId)||null;}
 function newSession(){
@@ -529,13 +689,18 @@ function newSession(){
 }
 function touch(s){s.updatedAt=Date.now();saveSessions();}
 
-function normalizeBase(s){
+function normalizeBase(s,type){
   s=String(s||'').trim().replace(/\s+/g,'').replace(/\/+$/,'').replace(/\/chat\/completions$/,'');
   if(!s)return s;
+  if(type==='ollama')return s.replace(/\/api(?:\/tags|\/chat)?$/,'').replace(/\/v1$/,'');
   try{const u=new URL(s);if(u.pathname===''||u.pathname==='/')return s+'/v1';}catch(e){}
   return s;
 }
 function joinUrl(base,path){return String(base||'').trim().replace(/\/+$/,'')+'/'+path;}
+function apiUrl(path){
+  if(state.cfg.apiType==='ollama')return joinUrl(state.cfg.baseUrl,path==='chat/completions'?'api/chat':path==='models'?'api/tags':path);
+  return joinUrl(state.cfg.baseUrl,path);
+}
 function estTokens(s){
   s=String(s||'');let cjk=0,o=0;
   for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);
@@ -576,11 +741,135 @@ function promptBox(title,value,multi){
     m.el.querySelector('[data-ok]').onclick=()=>{finish(inp.value);m.close();};
   });
 }
-function download(name,text,mime){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([text],{type:mime||'text/plain;charset=utf-8'}));
-  a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400);
+function downloadBlob(name,blob){
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);
+}
+function download(name,text,mime){downloadBlob(name,new Blob([text],{type:mime||'text/plain;charset=utf-8'}));}
+
+const LANG_INFO={
+  text:['txt','text/plain;charset=utf-8'],txt:['txt','text/plain;charset=utf-8'],plaintext:['txt','text/plain;charset=utf-8'],
+  md:['md','text/markdown;charset=utf-8'],markdown:['md','text/markdown;charset=utf-8'],
+  html:['html','text/html;charset=utf-8'],htm:['html','text/html;charset=utf-8'],css:['css','text/css;charset=utf-8'],
+  scss:['scss','text/x-scss;charset=utf-8'],less:['less','text/x-less;charset=utf-8'],
+  js:['js','text/javascript;charset=utf-8'],javascript:['js','text/javascript;charset=utf-8'],mjs:['mjs','text/javascript;charset=utf-8'],cjs:['cjs','text/javascript;charset=utf-8'],
+  ts:['ts','text/typescript;charset=utf-8'],typescript:['ts','text/typescript;charset=utf-8'],tsx:['tsx','text/typescript;charset=utf-8'],jsx:['jsx','text/javascript;charset=utf-8'],
+  json:['json','application/json;charset=utf-8'],jsonl:['jsonl','application/x-ndjson;charset=utf-8'],xml:['xml','application/xml;charset=utf-8'],
+  yaml:['yaml','text/yaml;charset=utf-8'],yml:['yml','text/yaml;charset=utf-8'],toml:['toml','text/plain;charset=utf-8'],
+  py:['py','text/x-python;charset=utf-8'],python:['py','text/x-python;charset=utf-8'],java:['java','text/x-java;charset=utf-8'],
+  c:['c','text/x-c;charset=utf-8'],h:['h','text/x-c;charset=utf-8'],cpp:['cpp','text/x-c++src;charset=utf-8'],'c++':['cpp','text/x-c++src;charset=utf-8'],cc:['cpp','text/x-c++src;charset=utf-8'],cxx:['cpp','text/x-c++src;charset=utf-8'],hpp:['hpp','text/x-c++src;charset=utf-8'],
+  cs:['cs','text/x-csharp;charset=utf-8'],csharp:['cs','text/x-csharp;charset=utf-8'],go:['go','text/x-go;charset=utf-8'],rs:['rs','text/rust;charset=utf-8'],rust:['rs','text/rust;charset=utf-8'],
+  php:['php','application/x-httpd-php;charset=utf-8'],rb:['rb','text/x-ruby;charset=utf-8'],ruby:['rb','text/x-ruby;charset=utf-8'],swift:['swift','text/x-swift;charset=utf-8'],kt:['kt','text/x-kotlin;charset=utf-8'],kotlin:['kt','text/x-kotlin;charset=utf-8'],
+  sql:['sql','application/sql;charset=utf-8'],sh:['sh','text/x-shellscript;charset=utf-8'],bash:['sh','text/x-shellscript;charset=utf-8'],zsh:['sh','text/x-shellscript;charset=utf-8'],
+  ps1:['ps1','text/plain;charset=utf-8'],powershell:['ps1','text/plain;charset=utf-8'],bat:['bat','text/plain;charset=utf-8'],cmd:['cmd','text/plain;charset=utf-8'],
+  lua:['lua','text/x-lua;charset=utf-8'],r:['R','text/plain;charset=utf-8'],matlab:['m','text/plain;charset=utf-8'],dockerfile:['Dockerfile','text/plain;charset=utf-8'],makefile:['Makefile','text/plain;charset=utf-8'],
+  vue:['vue','text/plain;charset=utf-8'],svelte:['svelte','text/plain;charset=utf-8'],ini:['ini','text/plain;charset=utf-8'],conf:['conf','text/plain;charset=utf-8'],cfg:['cfg','text/plain;charset=utf-8'],env:['env','text/plain;charset=utf-8'],
+  csv:['csv','text/csv;charset=utf-8'],tsv:['tsv','text/tab-separated-values;charset=utf-8'],svg:['svg','image/svg+xml;charset=utf-8'],tex:['tex','application/x-tex;charset=utf-8'],
+  graphql:['graphql','text/plain;charset=utf-8'],proto:['proto','text/plain;charset=utf-8'],diff:['diff','text/x-diff;charset=utf-8'],patch:['patch','text/x-diff;charset=utf-8']
+};
+function cleanArtifactPath(p){
+  return String(p||'').replace(/\\/g,'/').replace(/^\/+/,'').split('/').filter(x=>x&&x!=='.'&&x!=='..')
+    .map(x=>x.replace(/[<>:"|?*\u0000-\u001F]/g,'_')).join('/').slice(0,180);
+}
+function artifactDownloadName(p){
+  const parts=cleanArtifactPath(p).split('/').filter(Boolean);
+  return sanitize(parts[parts.length-1]||'generated.txt');
+}
+function langInfoForPath(p,fallback){
+  const name=String(p||''),ext=name.includes('.')?name.split('.').pop().toLowerCase():'';
+  for(const v of Object.values(LANG_INFO))if(v[0].toLowerCase()===ext)return v;
+  return fallback||LANG_INFO.text;
+}
+function makeArtifact(info,code,index){
+  const raw=String(info||'').trim(),codeText=String(code||''),head=codeText.split('\n').slice(0,5).join('\n');
+  let lang=(raw.match(/^([^\s:]+)/)||[])[1]||'text',name='';
+  const meta=raw.match(/(?:^|\s)(?:file|filename|title|path|name)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s]+))/i);
+  if(meta)name=meta[1]||meta[2]||meta[3];
+  if(!name){
+    const pair=raw.match(/^([^\s:]+)\s*:\s*([^\s]+)$/);
+    if(pair&&/\.[A-Za-z0-9]{1,12}$/.test(pair[2])){lang=pair[1];name=pair[2];}
+  }
+  if(!name){
+    const tail=raw.slice(lang.length).trim().replace(/^[:=]\s*/,'');
+    if(tail&&!tail.includes('=')&&/^[\w./\\-]+\.[A-Za-z0-9]{1,12}$/.test(tail))name=tail;
+  }
+  if(!name&&/^[\w./\\-]+\.[A-Za-z0-9]{1,12}$/.test(raw)){
+    name=raw;
+    const ext=raw.split('.').pop().toLowerCase(),hit=Object.entries(LANG_INFO).find(([k,v])=>v[0].toLowerCase()===ext);
+    if(hit)lang=hit[0];
+  }
+  if(!name){
+    const m=head.match(/(?:^|\n)\s*(?:#|\/\/|--|\x3c!--|\/\*|;|REM\b)\s*(?:@?file(?:name)?|path)\s*[:=]\s*([^\s]+)/i);
+    if(m)name=m[1].replace(/(?:\*\/|--\x3e)$/,'');
+  }
+  if(!name){
+    const first=codeText.split('\n')[0].trim();
+    const m=first.match(/^(?:#|\/\/|--|\x3c!--|\/\*|;|REM\b)\s*([\w./\\-]+\.[A-Za-z0-9]{1,12})\s*(?:--\x3e|\*\/)?$/i);
+    if(m)name=m[1];
+  }
+  lang=String(lang||'text').toLowerCase();
+  const infoForLang=LANG_INFO[lang]||LANG_INFO.text,ext=infoForLang[0];
+  if(!name)name=ext==='Dockerfile'||ext==='Makefile'?ext:'generated-'+index+'.'+ext;
+  const path=cleanArtifactPath(name)||'generated-'+index+'.'+ext,fileInfo=langInfoForPath(path,infoForLang);
+  return{path,lang,code:codeText.replace(/\n$/,''),mime:fileInfo[1]};
+}
+function extractArtifacts(src){
+  const out=[],re=/```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;let m;
+  while((m=re.exec(String(src||''))))out.push(makeArtifact(m[1],m[2],out.length+1));
+  return out;
+}
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  const enc=new TextEncoder(),now=new Date(),dosTime=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF;
+  const dosDate=(((Math.max(1980,now.getFullYear())-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+  const locals=[],centrals=[],used=new Map();let offset=0;
+  files.forEach((f,i)=>{
+    let name=cleanArtifactPath(f.name)||'generated-'+(i+1)+'.txt',n=used.get(name.toLowerCase())||0;
+    used.set(name.toLowerCase(),n+1);
+    if(n){const dot=name.lastIndexOf('.');name=dot>0?name.slice(0,dot)+'-'+(n+1)+name.slice(dot):name+'-'+(n+1);}
+    const nameBytes=enc.encode(name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+    const local=new Uint8Array(30+nameBytes.length),lv=new DataView(local.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+    lv.setUint16(10,dosTime,true);lv.setUint16(12,dosDate,true);lv.setUint32(14,crc,true);
+    lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,nameBytes.length,true);lv.setUint16(28,0,true);
+    local.set(nameBytes,30);locals.push(local,data);
+    const central=new Uint8Array(46+nameBytes.length),cv=new DataView(central.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,dosTime,true);cv.setUint16(14,dosDate,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nameBytes.length,true);
+    cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+    central.set(nameBytes,46);centrals.push(central);offset+=local.length+data.length;
+  });
+  const centralSize=centrals.reduce((a,b)=>a+b.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  return new Blob([...locals,...centrals,end],{type:'application/zip'});
+}
+function openArtifacts(content){
+  const arts=extractArtifacts(content);
+  if(!arts.length)return toast('这条回答里没有识别到代码文件','warn');
+  const body=`<div class="note" style="margin-bottom:10px">已从代码块识别出 ${arts.length} 个文件。可以直接下载、改名后下载，或打包成 ZIP。</div>
+    <div class="artifact-list">${arts.map((a,i)=>`<div class="artifact" data-artifact="${i}">
+      <div class="artifact-hd"><input class="inp mono artifact-name" value="${esc(a.path)}" title="文件名或相对路径">
+        <span class="artifact-meta">${esc(a.lang)} · ${fmtBytes(new Blob([a.code]).size)}</span>
+        <button class="btn sm" data-art-act="copy">${icon('copy')}复制</button>
+        <button class="btn sm primary" data-art-act="download">${icon('download')}下载</button></div>
+      <pre>${esc(a.code.slice(0,20000))}</pre>${a.code.length>20000?'<div class="note" style="padding:6px 10px">预览仅显示前 20000 个字符，下载内容是完整的。</div>':''}
+    </div>`).join('')}</div>`;
+  const m=openModal({title:'生成文件（'+arts.length+'）',wide:true,body,foot:`<button class="btn" data-close>关闭</button><button class="btn primary" data-art-zip>${icon('download')}打包下载 ZIP</button>`});
+  const getName=i=>cleanArtifactPath(m.el.querySelector(`[data-artifact="${i}"] .artifact-name`).value)||arts[i].path;
+  m.el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-art-act]');if(!b)return;
+    const row=b.closest('[data-artifact]'),i=+row.dataset.artifact,a=arts[i],name=getName(i);
+    if(b.dataset.artAct==='copy')copyText(a.code);
+    else download(artifactDownloadName(name),a.code,langInfoForPath(name,['',a.mime])[1]);
+  });
+  m.el.querySelector('[data-art-zip]').onclick=()=>{
+    const files=arts.map((a,i)=>({name:getName(i),data:a.code}));
+    downloadBlob('生成文件.zip',zipStore(files));toast('已打包 '+files.length+' 个文件','ok');
+  };
 }
 
 /* ---------- Markdown ---------- */
@@ -631,12 +920,13 @@ function parseList(lines,i){
   return {html,next:i};
 }
 function codeBlockHtml(f){
-  return `<div class="code"><div class="code-hd"><span>${esc(f.lang||'text')}</span><button class="mini" data-act="copy-code">${icon('copy')}复制</button></div><pre><code>${esc(f.code.replace(/\n$/,''))}</code></pre></div>`;
+  const art=makeArtifact(f.lang,f.code,f.index||1);
+  return `<div class="code"><div class="code-hd"><span title="${esc(art.path)}">${esc(art.path)}</span><span class="code-actions"><button class="mini" data-act="copy-code">${icon('copy')}复制</button><button class="mini" data-act="download-code" data-name="${esc(art.path)}" data-mime="${esc(art.mime)}">${icon('download')}下载</button></span></div><pre><code>${esc(f.code.replace(/\n$/,''))}</code></pre></div>`;
 }
 function mdToHtml(src){
   src=String(src||'').replace(/\r\n?/g,'\n');
   const fences=[];
-  src=src.replace(/```([^\n`]*)\n([\s\S]*?)(?:```|$)/g,(m,lang,code)=>{fences.push({lang:lang.trim(),code});return `\u0000F${fences.length-1}\u0000`;});
+  src=src.replace(/```([^\n`]*)\n([\s\S]*?)(?:```|$)/g,(m,lang,code)=>{fences.push({lang:lang.trim(),code,index:fences.length+1});return `\u0000F${fences.length-1}\u0000`;});
   const lines=src.split('\n'),out=[];let i=0;
   while(i<lines.length){
     const ln=lines[i];
@@ -698,27 +988,33 @@ function renderMsg(m){
     return `<div class="msg user" data-id="${m.id}"><div class="col">${atts?`<div class="msg-atts">${atts}</div>`:''}${body}<div class="msg-actions">${mini('copy','复制')}${mini('edit','编辑')}${mini('regen','重答')}${mini('del','删除')}</div></div></div>`;
   }
   if(m.role==='assistant'){
+    const arts=m.content?extractArtifacts(m.content):[];
     return `<div class="msg asst" data-id="${m.id}"><div class="av">${icon('bot')}</div><div class="body">
       ${m.reasoning?`<details class="think"${m.pending?' open':''}><summary>思考过程</summary><div class="think-body">${esc(m.reasoning)}</div></details>`:''}
       <div class="prose" data-role="content">${m.content?mdToHtml(m.content):(m.pending?'<span class="typing"></span>':'')}</div>
       ${m.error?`<div class="err">${esc(m.error)}<div><button class="mini" data-act="regen">${icon('refresh')}重试</button></div></div>`:''}
       ${m.stats?`<div class="stats">${statItems(m.stats)}</div>`:''}
-      <div class="msg-actions">${mini('copy','复制')}${mini('speak','朗读','speaker')}${mini('regen','重新生成','refresh')}${mini('del','删除')}</div>
+      <div class="msg-actions">${mini('copy','复制')}${arts.length?mini('files','文件 '+arts.length,'file'):''}${mini('speak','朗读','speaker')}${mini('regen','重新生成','refresh')}${mini('del','删除')}</div>
     </div></div>`;
   }
   return `<div class="msg sys"><span>${esc(m.content)}</span></div>`;
 }
 function welcomeHtml(){
-  const c=state.cfg;
+  const c=state.cfg,connected=state.conn==='ok';
   return `<div class="welcome">
     <div class="hero">${icon('bot')}</div>
     <h2>本地大模型工作台</h2>
-    <p>${c.apiKey?'已配置密钥，可以直接开始对话。':'先把 API Key 填到右侧「参数 → 连接」里，然后点「测试连接」。'}</p>
+    <p>${connected?'已连接 '+esc(c.model||'本地模型')+'，可以直接开始对话。':'支持 Ollama、LM Studio、llama.cpp、vLLM、LocalAI、Jan、GPT4All、Xinference 等本地服务。'}</p>
+    <div class="w-actions">
+      <button class="btn primary" data-connect-local>${icon('plug')}一键连接本地模型</button>
+      <button class="btn" data-open-settings>${icon('sliders')}手动配置</button>
+    </div>
     <div class="w-grid">
       <div class="w-card"><b>${icon('file')}文档即传即读</b><span>PDF / Word / Excel / PPT / 文本 / 代码，直接拖进来，浏览器里解析成文字再喂给模型。</span></div>
-      <div class="w-card"><b>${icon('image')}图片直传</b><span>实测这个模型能看图，图片默认直接发过去；服务端拒绝时自动退回本地 OCR 转文字。</span></div>
+      <div class="w-card"><b>${icon('image')}图片直传</b><span>模型支持视觉时直接发送图片；服务端拒绝时自动退回本地 OCR 转文字。</span></div>
       <div class="w-card"><b>${icon('mic')}语音</b><span>麦克风听写直接进输入框；音频文件可尝试走服务端的转写接口。</span></div>
       <div class="w-card"><b>${icon('film')}视频抽帧</b><span>从视频里挑关键帧，转成图片后走 OCR 或视觉通道。</span></div>
+      <div class="w-card"><b>${icon('download')}生成文件即下载</b><span>回答里的代码块会识别成文件，可单独下载、改名或打包成 ZIP。</span></div>
     </div>
     <div class="w-chips">${QUICK.map(q=>`<span class="chip" data-quick="${esc(q)}">${esc(q)}</span>`).join('')}</div>
   </div>`;
@@ -856,9 +1152,9 @@ async function runOcrFor(att){
 }
 async function transcribeAudio(att){
   if(!att.file)throw new Error('音频文件已失效，请重新上传');
-  const c=state.cfg,fd=new FormData();
+  const c=state.cfg,fd=new FormData(),url=c.apiType==='ollama'?joinUrl(c.baseUrl,'v1/audio/transcriptions'):apiUrl('audio/transcriptions');
   fd.append('file',att.file,att.name);fd.append('model',c.asrModel||'whisper-1');
-  const res=await fetch(joinUrl(c.baseUrl,'audio/transcriptions'),{method:'POST',headers:c.apiKey?{Authorization:'Bearer '+c.apiKey}:{},body:fd});
+  const res=await fetch(url,{method:'POST',headers:c.apiKey&&c.apiKey.trim()?{Authorization:'Bearer '+c.apiKey.trim()}:{},body:fd});
   if(!res.ok)throw new HttpError(res.status,await res.text());
   const j=await res.json();
   return((j.text||j.result||'')+'').trim();
@@ -1300,49 +1596,75 @@ async function handleVideo(file){
 class HttpError extends Error{constructor(status,body){super('HTTP '+status);this.status=status;this.body=body;}}
 function friendlyError(e){
   if(e instanceof HttpError){
-    const b=String(e.body||'').slice(0,300);
-    if(e.status===401)return '401 未授权：API Key 不对、多了空格，或者没填。';
-    if(e.status===404)return '404 未找到：Base URL 只写到 /v1 为止（不要重复 /v1），也可能是模型名不对。';
-    if(e.status===503)return '503 服务不可用：模型服务没起来，找管理员重启。';
-    if(e.status===429)return '429 请求太频繁，或者今天的额度用完了。';
+    const b=String(e.body||'').slice(0,400);
+    if(e.status===401||e.status===403)return e.status+' 未授权：API Key 不正确、未填写，或服务端拒绝当前页面来源。';
+    if(e.status===404)return state.cfg.apiType==='ollama'
+      ?'404 未找到：Ollama 原生地址应填写到端口根目录，例如 http://127.0.0.1:11434。'
+      :'404 未找到：检查 Base URL、协议类型和模型名。OpenAI 兼容地址通常以 /v1 结尾。';
+    if(e.status===503)return '503 服务不可用：模型服务没启动，或模型还在加载。';
+    if(e.status===429)return '429 请求太频繁，或者服务端额度已经用完。';
     if(e.status===400&&/context|length|too long|超限/i.test(b))return '上下文超限：单次输入超过上限，请分段处理或先压缩成笔记。';
     if(e.status===400&&/image|vision|multimodal|modalit/i.test(b))return '服务端拒绝了图片输入：当前模型不支持视觉，请改用 OCR 文字模式。';
     return '请求失败（'+e.status+'）：'+(b||e.message);
   }
   const msg=String((e&&e.message)||e);
   if(/Failed to fetch|NetworkError|load failed/i.test(msg)){
-    if(/:8010\b/.test(state.cfg.baseUrl))return '连不上服务：8010 公共入口会拒绝浏览器直连（403/跨域），这不是 Key 的问题。网页请改用 8080 个人入口；只有 8010 的 key 时，先运行 q4代理.js，再把地址换成 http://127.0.0.1:8011/v1。';
-    if(/:8011\b/.test(state.cfg.baseUrl))return '连不上服务：本机代理没启动。在命令行运行 node q4代理.js 后再试。';
-    return '连不上服务：检查地址、网络是否同内网。浏览器控制台若报 CORS，说明服务端没放行跨域（8010 入口浏览器一定连不上，需走 8080 或本机代理）。';
+    if(!state.cfg.baseUrl)return '尚未配置模型服务。点击「一键连接」自动扫描，或在参数面板填写地址。';
+    if(state.cfg.apiType==='ollama')return '浏览器无法直连 Ollama：请确认服务已启动，并允许当前页面跨域访问（例如设置 OLLAMA_ORIGINS=* 后重启 Ollama）。';
+    return '连不上模型服务：请确认地址和端口正确、服务已启动，并检查服务端是否允许浏览器跨域访问（CORS）。';
   }
   if(e&&e.name==='AbortError')return '已停止';
   return msg;
+}
+function contentText(v){
+  if(typeof v==='string')return v;
+  if(Array.isArray(v))return v.map(p=>typeof p==='string'?p:(p&&p.text)||'').join('');
+  return v==null?'':String(v);
+}
+function openAiResult(j){
+  const ch=(j&&j.choices&&j.choices[0])||{},msg=ch.message||{};
+  return{text:contentText(msg.content)||contentText(ch.text),reasoning:msg.reasoning_content||msg.reasoning||msg.thinking||'',usage:j.usage||null,model:j.model,finish:ch.finish_reason};
+}
+function rawOpenAiResult(raw){
+  try{return openAiResult(JSON.parse(raw));}catch(e){}
+  const out={text:'',reasoning:'',usage:null,model:null,finish:null};let parsed=false;
+  for(const line of String(raw||'').split(/\r?\n/)){
+    const s=line.trim();if(!s.startsWith('{'))continue;
+    let j;try{j=JSON.parse(s);}catch(e){continue;}
+    parsed=true;if(j.usage)out.usage=j.usage;if(j.model)out.model=j.model;
+    const ch=j.choices&&j.choices[0];if(!ch)continue;
+    if(ch.finish_reason)out.finish=ch.finish_reason;
+    const d=ch.delta||ch.message||{};
+    out.text+=contentText(d.content)||contentText(ch.text);
+    out.reasoning+=d.reasoning_content||d.reasoning||d.thinking||'';
+  }
+  return parsed?out:null;
 }
 async function doRequest(url,body,hooks){
   const c=state.cfg,headers={'Content-Type':'application/json'};
   if(c.apiKey&&c.apiKey.trim())headers.Authorization='Bearer '+c.apiKey.trim();
   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal:hooks&&hooks.signal});
   if(!res.ok)throw new HttpError(res.status,await res.text().catch(()=>''));
-  if(!body.stream){
-    const j=await res.json(),ch=(j.choices&&j.choices[0])||{},msg=ch.message||{};
-    return{text:msg.content||'',reasoning:msg.reasoning_content||msg.reasoning||'',usage:j.usage||null,model:j.model,finish:ch.finish_reason};
-  }
+  const contentType=res.headers.get('content-type')||'';
+  if(!body.stream||!res.body||/application\/json/i.test(contentType))return openAiResult(await res.json());
   const reader=res.body.getReader(),dec=new TextDecoder();
-  let buf='',text='',reasoning='',usage=null,model=null,finish=null;
+  let buf='',raw='',sawData=false,text='',reasoning='',usage=null,model=null,finish=null;
   const handle=line=>{
     const s=line.trim();
     if(!s||!s.startsWith('data:'))return false;
+    sawData=true;
     const payload=s.slice(5).trim();
     if(payload==='[DONE]')return true;
     let j;try{j=JSON.parse(payload);}catch(e){return false;}
+    if(j.error)throw new Error(errorText(j.error));
     if(j.usage)usage=j.usage;
     if(j.model)model=j.model;
     const ch=j.choices&&j.choices[0];
     if(!ch)return false;
     if(ch.finish_reason)finish=ch.finish_reason;
-    const d=ch.delta||{};
-    if(d.content){text+=d.content;hooks&&hooks.onDelta&&hooks.onDelta(d.content);}
-    const rc=d.reasoning_content||d.reasoning;
+    const d=ch.delta||ch.message||{},piece=contentText(d.content)||contentText(ch.text);
+    if(piece){text+=piece;hooks&&hooks.onDelta&&hooks.onDelta(piece);}
+    const rc=d.reasoning_content||d.reasoning||d.thinking;
     if(rc){reasoning+=rc;hooks&&hooks.onReasoning&&hooks.onReasoning(rc);}
     return false;
   };
@@ -1350,36 +1672,140 @@ async function doRequest(url,body,hooks){
   while(!done){
     const r=await reader.read();
     if(r.done)break;
-    buf+=dec.decode(r.value,{stream:true});
+    const chunk=dec.decode(r.value,{stream:true});
+    buf+=chunk;if(raw.length<2000000)raw+=chunk;
     let idx;
     while((idx=buf.indexOf('\n'))>=0){
       const line=buf.slice(0,idx);buf=buf.slice(idx+1);
       if(handle(line)){done=true;break;}
     }
   }
+  const tail=dec.decode();buf+=tail;if(raw.length<2000000)raw+=tail;
   if(buf)handle(buf);
+  if(!sawData){const fallback=rawOpenAiResult(raw);if(fallback)return fallback;}
   return{text,reasoning,usage,model,finish};
 }
+function errorText(v){return typeof v==='string'?v:(v&&v.message)||JSON.stringify(v);}
+function toOllamaMessages(messages){
+  return(messages||[]).map(m=>{
+    if(typeof m.content==='string')return{role:m.role,content:m.content};
+    if(!Array.isArray(m.content))return{role:m.role,content:contentText(m.content)};
+    const text=[],images=[];
+    for(const p of m.content){
+      if(!p)continue;
+      if(p.type==='text')text.push(p.text||'');
+      else if(p.type==='image_url'&&p.image_url&&p.image_url.url){
+        const u=String(p.image_url.url);images.push(u.includes(',')?u.slice(u.indexOf(',')+1):u);
+      }
+    }
+    const out={role:m.role,content:text.join('\n')};
+    if(images.length)out.images=images;
+    return out;
+  });
+}
+function ollamaResult(j){
+  const msg=j.message||{},usage=j.prompt_eval_count!=null||j.eval_count!=null
+    ?{prompt_tokens:j.prompt_eval_count||0,completion_tokens:j.eval_count||0,total_tokens:(j.prompt_eval_count||0)+(j.eval_count||0)}:null;
+  return{text:contentText(msg.content),reasoning:msg.thinking||msg.reasoning||'',usage,model:j.model,finish:j.done_reason||null};
+}
+async function doOllamaRequest(opts){
+  const c=state.cfg,useStream=opts.stream!==undefined?opts.stream:c.stream;
+  const options={temperature:c.temperature,top_p:c.topP,num_predict:opts.maxTokens||c.maxTokens};
+  if(c.presencePenalty)options.presence_penalty=c.presencePenalty;
+  if(c.frequencyPenalty)options.frequency_penalty=c.frequencyPenalty;
+  const base={model:c.model,messages:toOllamaMessages(opts.messages),stream:useStream,options},variants=[];
+  variants.push(Object.assign({},base,{think:!!c.thinking}));
+  variants.push(base);
+  let lastErr=null;
+  for(let i=0;i<variants.length;i++){
+    try{
+      const headers={'Content-Type':'application/json'};
+      if(c.apiKey&&c.apiKey.trim())headers.Authorization='Bearer '+c.apiKey.trim();
+      const res=await fetch(apiUrl('chat/completions'),{method:'POST',headers,body:JSON.stringify(variants[i]),signal:opts.signal});
+      if(!res.ok)throw new HttpError(res.status,await res.text().catch(()=>''));
+      const contentType=res.headers.get('content-type')||'';
+      if(!useStream||!res.body||/application\/json/i.test(contentType)){
+        const j=await res.json();if(j.error)throw new Error(errorText(j.error));
+        return ollamaResult(j);
+      }
+      const reader=res.body.getReader(),dec=new TextDecoder();
+      let buf='',text='',reasoning='',usage=null,model=null,finish=null,done=false;
+      const handle=line=>{
+        const s=line.trim();if(!s)return false;
+        let j;try{j=JSON.parse(s);}catch(e){return false;}
+        if(j.error)throw new Error(errorText(j.error));
+        const msg=j.message||{},piece=contentText(msg.content);
+        if(piece){text+=piece;opts.onDelta&&opts.onDelta(piece);}
+        const rc=msg.thinking||msg.reasoning;
+        if(rc){reasoning+=rc;opts.onReasoning&&opts.onReasoning(rc);}
+        if(j.model)model=j.model;
+        if(j.done){
+          finish=j.done_reason||'stop';
+          if(j.prompt_eval_count!=null||j.eval_count!=null)usage={prompt_tokens:j.prompt_eval_count||0,completion_tokens:j.eval_count||0,total_tokens:(j.prompt_eval_count||0)+(j.eval_count||0)};
+          return true;
+        }
+        return false;
+      };
+      while(!done){
+        const r=await reader.read();if(r.done)break;
+        buf+=dec.decode(r.value,{stream:true});
+        let idx;
+        while((idx=buf.indexOf('\n'))>=0){
+          const line=buf.slice(0,idx);buf=buf.slice(idx+1);
+          if(handle(line)){done=true;break;}
+        }
+      }
+      buf+=dec.decode();if(buf.trim())handle(buf);
+      return{text,reasoning,usage,model,finish};
+    }catch(e){
+      lastErr=e;
+      if(e.name==='AbortError'||!(e instanceof HttpError)||(e.status!==400&&e.status!==422))throw e;
+      if(i===0&&/think|extra|unknown|unsupported|not support|unexpected|字段|参数/i.test(String(e.body||''))){
+        toast('当前服务端不接受 think 参数，已尝试兼容写法。','info',4000);continue;
+      }
+      throw e;
+    }
+  }
+  throw lastErr;
+}
 async function callChat(opts){
-  const c=state.cfg,url=joinUrl(c.baseUrl,'chat/completions');
-  const useStream=opts.stream!==undefined?opts.stream:c.stream;
+  const c=state.cfg;
+  if(!c.baseUrl)throw new Error('尚未配置模型服务地址');
+  if(!c.model)throw new Error('尚未选择模型');
+  if(c.apiType==='ollama')return doOllamaRequest(opts);
+  const url=apiUrl('chat/completions'),useStream=opts.stream!==undefined?opts.stream:c.stream;
   const base={model:c.model,messages:opts.messages,max_tokens:opts.maxTokens||c.maxTokens,temperature:c.temperature,top_p:c.topP,stream:useStream};
   if(c.presencePenalty)base.presence_penalty=c.presencePenalty;
   if(c.frequencyPenalty)base.frequency_penalty=c.frequencyPenalty;
   if(useStream)base.stream_options={include_usage:true};
   const variants=[];
-  if(c.thinkParams)variants.push(c.thinking?Object.assign({},base,{chat_template_kwargs:{enable_thinking:true}})
-    :Object.assign({},base,{chat_template_kwargs:{enable_thinking:false},reasoning_effort:'none'}));
+  variants.push(Object.assign({},base,{chat_template_kwargs:{enable_thinking:!!c.thinking}}));
+  variants.push(Object.assign({},base,{reasoning_effort:c.thinking?'high':'off'}));
   variants.push(base);
-  let lastErr=null;
+  if(base.stream_options){const noStreamOptions=Object.assign({},base);delete noStreamOptions.stream_options;variants.push(noStreamOptions);}
+  variants.push({model:c.model,messages:opts.messages,max_tokens:opts.maxTokens||c.maxTokens,stream:useStream});
+  if(useStream)variants.push({model:c.model,messages:opts.messages,max_tokens:opts.maxTokens||c.maxTokens,stream:false});
+  let lastErr=null,compatWarned=false;
   for(let i=0;i<variants.length;i++){
     try{return await doRequest(url,variants[i],opts);}
     catch(e){
       lastErr=e;
-      if(e.name==='AbortError'||!(e instanceof HttpError)||e.status!==400)throw e;
-      if(i===0&&/extra|unknown|not permitted|unexpected|invalid|forbidden|字段|参数/i.test(e.body||'')){
-        c.thinkParams=false;saveCfg();
-        toast('服务端不接受思考模式参数，已自动停止发送该参数。','warn',6500);
+      if(e.name==='AbortError'||!(e instanceof HttpError)||(e.status!==400&&e.status!==422))throw e;
+      const b=String(e.body||'');
+      const named=/(stream_options|presence_penalty|frequency_penalty|top_p|temperature|max_tokens|chat_template_kwargs|reasoning_effort|enable_thinking|thinking|think|stream)/i.test(b);
+      const generic=/(extra|unknown|not permitted|unexpected|unsupported|not support|unrecognized|invalid parameter|字段|参数)/i.test(b);
+      const modelError=/(model|模型)/i.test(b)&&!named;
+      const rangeError=/(too (large|small|long)|must be|range|greater|less than|超限|过大|过小)/i.test(b)&&!/(not support|unsupported|unknown|extra)/i.test(b);
+      const unsupported=!modelError&&!rangeError&&((generic&&named)||/(extra|unknown|not permitted|unexpected|unsupported|not support|unrecognized)/i.test(b));
+      if(!unsupported)throw e;
+      if(i===0&&/chat_template_kwargs|reasoning_effort|enable_thinking|thinking|extra|unknown|unsupported|not support|字段|参数/i.test(b)){
+        toast('当前服务端不接受首选思考参数，正在尝试兼容写法。','info',4000);
+      }
+      if(i===variants.length-1&&/max_tokens/i.test(b)&&!('max_completion_tokens' in variants[i])){
+        const alt=Object.assign({},variants[i],{max_completion_tokens:variants[i].max_tokens});delete alt.max_tokens;variants.push(alt);continue;
+      }
+      if(i<variants.length-1){
+        if(!compatWarned){compatWarned=true;toast('已自动兼容当前模型服务的参数格式。','info',3200);}
         continue;
       }
       throw e;
@@ -1387,28 +1813,223 @@ async function callChat(opts){
   }
   throw lastErr;
 }
+function modelNames(j){
+  const src=Array.isArray(j&&j.data)?j.data:Array.isArray(j&&j.models)?j.models:[];
+  return[...new Set(src.map(m=>typeof m==='string'?m:(m&&(m.id||m.name||m.model))).filter(Boolean).map(String))];
+}
 async function fetchModels(){
   const c=state.cfg;
-  const res=await fetch(joinUrl(c.baseUrl,'models'),{headers:c.apiKey&&c.apiKey.trim()?{Authorization:'Bearer '+c.apiKey.trim()}:{}});
+  if(!c.baseUrl)throw new Error('尚未配置模型服务地址');
+  const headers=c.apiKey&&c.apiKey.trim()?{Authorization:'Bearer '+c.apiKey.trim()}:{};
+  const res=await fetch(apiUrl('models'),{headers,cache:'no-store'});
   if(!res.ok)throw new HttpError(res.status,await res.text().catch(()=>''));
-  const j=await res.json();
-  const list=(j.data||j.models||[]).map(m=>m.id||m.name).filter(Boolean);
+  const list=modelNames(await res.json());
   state.models=list;
   return list;
 }
+const LOCAL_PORTS=[11434,1234,8080,8000,5000,5001,1337,4891,9997,30000];
+const LOCAL_PRESETS=[
+  {name:'Ollama',type:'ollama',base:'http://127.0.0.1:11434'},
+  {name:'LM Studio',type:'openai',base:'http://127.0.0.1:1234/v1'},
+  {name:'llama.cpp',type:'openai',base:'http://127.0.0.1:8080/v1'},
+  {name:'vLLM',type:'openai',base:'http://127.0.0.1:8000/v1'},
+  {name:'LocalAI',type:'openai',base:'http://127.0.0.1:8080/v1'},
+  {name:'Jan',type:'openai',base:'http://127.0.0.1:1337/v1'},
+  {name:'GPT4All',type:'openai',base:'http://127.0.0.1:4891/v1'},
+  {name:'Xinference',type:'openai',base:'http://127.0.0.1:9997/v1'},
+  {name:'KoboldCpp',type:'openai',base:'http://127.0.0.1:5001/v1'},
+  {name:'SGLang',type:'openai',base:'http://127.0.0.1:30000/v1'}
+];
+const LOCAL_SERVICE_NAMES={11434:'Ollama',1234:'LM Studio',8080:'llama.cpp / LocalAI',8000:'vLLM',5000:'Text Generation WebUI',5001:'KoboldCpp',1337:'Jan',4891:'GPT4All',9997:'Xinference',30000:'SGLang'};
+function safeOrigin(url){try{const u=new URL(url);return/^https?:$/.test(u.protocol)?u.origin:'';}catch(e){return '';}}
+function localServiceName(origin,apiType){
+  let port='';try{port=new URL(origin).port;}catch(e){}
+  if(apiType==='ollama'||port==='11434')return 'Ollama';
+  return(LOCAL_SERVICE_NAMES[port]||'OpenAI 兼容服务')+(port?' · '+port:'');
+}
+function authHeadersFor(origin){
+  const key=(state.cfg.apiKey||'').trim();
+  if(!key||safeOrigin(state.cfg.baseUrl)!==origin)return {};
+  return{Authorization:'Bearer '+key};
+}
+async function probeOpenAI(baseUrl,modelsUrl,headers){
+  const res=await fetchWithTimeout(modelsUrl,{headers},1600),origin=safeOrigin(baseUrl);
+  if(res.status===401||res.status===403)return{apiType:'openai',baseUrl,models:[],needsKey:true,origin,name:localServiceName(origin,'openai')};
+  if(!res.ok)throw new HttpError(res.status,await res.text().catch(()=>''));
+  return{apiType:'openai',baseUrl,models:modelNames(await res.json()),needsKey:false,origin,name:localServiceName(origin,'openai')};
+}
+async function probeOllama(origin){
+  const res=await fetchWithTimeout(origin+'/api/tags',{},1600);
+  if(!res.ok)throw new HttpError(res.status,await res.text().catch(()=>''));
+  return{apiType:'ollama',baseUrl:origin,models:modelNames(await res.json()),needsKey:false,origin,name:'Ollama'};
+}
+async function isReachable(url){try{await fetchWithTimeout(url,{mode:'no-cors'},1200);return true;}catch(e){return false;}}
+async function probeLocalOrigin(origin){
+  const headers=authHeadersFor(origin);
+  const settled=await Promise.allSettled([
+    probeOpenAI(origin+'/v1',origin+'/v1/models',headers),
+    probeOpenAI(origin,origin+'/models',headers),
+    probeOllama(origin)
+  ]);
+  const found=settled.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  const usable=found.find(x=>x.models.length)||found.find(x=>!x.needsKey)||found[0];
+  if(usable)return usable;
+  const networkFailure=settled.some(r=>r.status==='rejected'&&!(r.reason instanceof HttpError));
+  if(networkFailure&&await isReachable(origin+'/'))return{origin,baseUrl:'',apiType:'',models:[],needsKey:false,blocked:true,name:localServiceName(origin,'')};
+  return null;
+}
+function localScanOrigins(){
+  const hosts=new Map();
+  const add=(url,common)=>{
+    let u;try{u=new URL(url);}catch(e){return;}
+    if(!/^https?:$/.test(u.protocol))return;
+    const h=hosts.get(u.hostname)||{scheme:'http',ports:new Set()};
+    if(u.protocol==='https:')h.scheme='https';
+    if(u.port)h.ports.add(u.port);
+    if(common)LOCAL_PORTS.forEach(p=>h.ports.add(p));
+    hosts.set(u.hostname,h);
+  };
+  add('http://127.0.0.1',true);add('http://localhost',true);
+  if(/^https?:$/.test(location.protocol))add(location.origin,true);
+  add(state.cfg.baseUrl,false);
+  $$('[data-base]').forEach(b=>add(b.dataset.base,false));
+  const out=[];
+  for(const [host,h] of hosts){
+    for(const port of h.ports.size?[...h.ports]:['']){
+      try{out.push(new URL(h.scheme+'://'+host+(port?':'+port:'')).origin);}catch(e){}
+    }
+  }
+  return[...new Set(out)];
+}
+async function scanLocalServices(onProgress){
+  const origins=localScanOrigins();let done=0;
+  const results=await Promise.all(origins.map(async origin=>{
+    const result=await probeLocalOrigin(origin);done++;
+    if(onProgress)onProgress(done,origins.length,origin);
+    return result;
+  }));
+  const unique=new Map();
+  for(const r of results.filter(Boolean)){
+    let port='';try{port=new URL(r.origin).port;}catch(e){}
+    const key=r.blocked?'blocked|'+port+'|'+r.name:[r.apiType,port,r.baseUrl.replace(/^https?:\/\/[^/]+/,''),r.models.join('\u0001')].join('|');
+    const old=unique.get(key);
+    if(!old||(/localhost/.test(old.origin)&&!/localhost/.test(r.origin)))unique.set(key,r);
+  }
+  return[...unique.values()].sort((a,b)=>(a.blocked?1:0)-(b.blocked?1:0)||b.models.length-a.models.length);
+}
+async function applyLocalCandidate(x){
+  const c=state.cfg,oldOrigin=safeOrigin(c.baseUrl);
+  c.apiType=x.apiType;c.baseUrl=x.baseUrl;c.thinking=false;
+  if(x.origin!==oldOrigin)c.apiKey='';
+  if(x.models.length){state.models=x.models.slice();if(!x.models.includes(c.model))c.model=x.models[0];}
+  saveCfg();syncParams();renderHeader();setConn('busy');
+  try{
+    const models=await fetchModels();
+    if(models.length){state.models=models;if(!models.includes(c.model))c.model=models[0];}
+    saveCfg();syncParams();renderHeader();setConn('ok');renderMessages();
+    toast('已连接 '+x.name+' · '+(models.length?models.length+' 个模型':'模型服务可用')+' · 当前 '+(c.model||'未指定模型'),'ok',5200);
+    return true;
+  }catch(e){setConn('err');toast('连接失败：'+friendlyError(e),'err',7000);return false;}
+}
+async function openLocalConnect(){
+  if(state.sending)return toast('正在生成中，请等回答结束后再连接','warn');
+  const m=openModal({title:'一键连接本地大模型',wide:true,
+    body:`<div class="local-status" id="localStatus">正在扫描本机常见模型服务…</div>
+      <div class="local-list" id="localList"></div>
+      <div class="local-manual"><h4>手动连接</h4>
+        <div class="local-presets">${LOCAL_PRESETS.map((p,i)=>`<button class="btn sm" data-local-preset="${i}">${esc(p.name)}</button>`).join('')}</div>
+        <div class="grid2">
+          <div class="field"><label>协议</label><select class="inp" id="localApiType"><option value="openai">OpenAI 兼容</option><option value="ollama">Ollama 原生</option></select></div>
+          <div class="field"><label>接口地址</label><input class="inp mono" id="localBase" placeholder="http://127.0.0.1:1234/v1"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>模型名（可选）</label><input class="inp mono" id="localModel" placeholder="留空则自动拉取"></div>
+          <div class="field"><label>API Key（可选）</label><input class="inp mono" id="localKey" type="password" placeholder="本地服务通常不需要"></div>
+        </div>
+        <div class="row"><button class="btn primary" id="localManualConnect">${icon('plug')}连接</button><span class="note" id="localManualOut"></span></div>
+      </div>`,
+    foot:`<button class="btn" data-close>关闭</button><button class="btn" id="localRescan">${icon('refresh')}重新扫描</button>`});
+  const status=$('#localStatus',m.el),list=$('#localList',m.el),out=$('#localManualOut',m.el);
+  $('#localApiType',m.el).value=state.cfg.apiType||'openai';
+  $('#localBase',m.el).value=state.cfg.baseUrl||'';
+  $('#localModel',m.el).value=state.cfg.model||'';
+  $('#localKey',m.el).value=state.cfg.apiKey||'';
+  let candidates=[];
+  const fill=p=>{$('#localApiType',m.el).value=p.type;$('#localBase',m.el).value=p.base;};
+  const render=()=>{
+    if(!candidates.length){
+      status.textContent='没有发现可直接连接的本地模型服务。';
+      list.innerHTML='<div class="note">请确认模型服务已经启动；也可以点下方预设填入地址后连接。</div>';return;
+    }
+    status.textContent='发现 '+candidates.length+' 个本地服务。';
+    list.innerHTML=candidates.map((x,i)=>{
+      if(x.blocked)return`<div class="local-item blocked"><div class="local-main"><b>${icon('alert')}${esc(x.name)}</b><span>${esc(x.origin)}</span><small>端口有服务，但浏览器无法读取模型接口，可能是 CORS 限制或接口不兼容。请在服务端允许当前页面来源后重试。${x.name==='Ollama'?' Ollama 可设置 OLLAMA_ORIGINS=* 后重启。':''}</small></div></div>`;
+      const tags=x.models.slice(0,12).map(name=>`<span class="local-tag">${esc(name)}</span>`).join('')+(x.models.length>12?`<span class="local-tag">+${x.models.length-12}</span>`:'');
+      return`<div class="local-item"><div class="local-main"><b>${icon('plug')}${esc(x.name)}</b><span>${esc(x.baseUrl)}</span><small>${x.needsKey?'需要 API Key':'已识别 '+x.models.length+' 个模型'}</small>${tags?`<div class="local-tags">${tags}</div>`:''}</div><button class="btn ${x.needsKey?'':'primary'} sm" data-local-connect="${i}">${x.needsKey?'填写 Key':'连接'}</button></div>`;
+    }).join('');
+  };
+  const scan=async()=>{
+    status.innerHTML='<span class="spin">'+icon('refresh')+'</span> 正在扫描本机常见模型服务…';list.innerHTML='';
+    try{
+      candidates=await scanLocalServices((done,total)=>{status.textContent='正在扫描 '+done+' / '+total+' 个常见地址…';});
+      const usable=candidates.filter(x=>!x.blocked&&!x.needsKey);
+      if(usable.length===1){
+        const ok=await applyLocalCandidate(usable[0]);
+        if(ok){m.close();return;}
+      }
+      render();
+    }catch(e){status.innerHTML='<span style="color:var(--err)">扫描失败：'+esc(friendlyError(e))+'</span>';}
+  };
+  m.el.querySelector('#localRescan').onclick=scan;
+  m.el.addEventListener('click',async e=>{
+    const preset=e.target.closest('[data-local-preset]');
+    if(preset){fill(LOCAL_PRESETS[+preset.dataset.localPreset]);return;}
+    const b=e.target.closest('[data-local-connect]');
+    if(b){
+      const x=candidates[+b.dataset.localConnect];if(!x)return;
+      if(x.needsKey){
+        state.cfg.apiType=x.apiType;state.cfg.baseUrl=x.baseUrl;saveCfg();syncParams();m.close();
+        state.cfg.panelOpen=true;saveCfg();applyLayout();setTab('params');
+        setTimeout(()=>{const k=$('#fKey');if(k)k.focus();},0);
+        toast('该服务需要 API Key，填写后再点「测试连接」。','warn',6000);return;
+      }
+      const ok=await applyLocalCandidate(x);if(ok)m.close();return;
+    }
+    if(e.target.closest('#localManualConnect')){
+      const type=$('#localApiType',m.el).value,base=normalizeBase($('#localBase',m.el).value,type),model=$('#localModel',m.el).value.trim(),key=$('#localKey',m.el).value.trim();
+      if(!base){out.innerHTML='<span style="color:var(--err)">请先填写接口地址。</span>';return;}
+      const c=state.cfg;c.apiType=type;c.baseUrl=base;c.apiKey=key;c.thinking=false;if(model)c.model=model;
+      saveCfg();syncParams();renderHeader();setConn('busy');out.textContent='正在连接…';
+      try{
+        let models=[];
+        try{models=await fetchModels();}catch(e){if(!c.model)throw e;}
+        if(models.length&&(!c.model||!models.includes(c.model)))c.model=models[0];
+        if(!models.length){
+          if(!c.model)throw new Error('服务没有返回模型列表，请填写模型名。');
+          await callChat({messages:[{role:'user',content:'只回复 OK'}],stream:false,maxTokens:8});
+        }
+        saveCfg();syncParams();renderHeader();setConn('ok');renderMessages();toast('已连接 '+(c.model||'本地模型'),'ok',4500);m.close();
+      }catch(err){setConn('err');out.innerHTML='<span style="color:var(--err)">'+esc(friendlyError(err))+'</span>';}
+    }
+  });
+  await scan();
+}
 async function testConnection(){
   const c=state.cfg;
-  c.baseUrl=normalizeBase(c.baseUrl);saveCfg();
+  c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();
   setConn('busy');
   const t0=performance.now();
   try{
-    let models=[];
-    try{models=await fetchModels();}catch(e){if(e instanceof HttpError&&(e.status===401||e.status===403))throw e;}
-    const t1=performance.now();
-    const res=await callChat({messages:[{role:'user',content:'只回四个字：连接成功'}],stream:true,maxTokens:300,onDelta(){},onReasoning(){}});
+    let models=[],first=null;
+    try{
+      models=await fetchModels();
+      if(models.length&&(!c.model||!models.includes(c.model))){c.model=models[0];saveCfg();}
+    }catch(e){if(e instanceof HttpError&&(e.status===401||e.status===403))throw e;}
+    const res=await callChat({messages:[{role:'user',content:'只回四个字：连接成功'}],stream:true,maxTokens:300,
+      onDelta(){if(first===null)first=performance.now()-t0;},onReasoning(){if(first===null)first=performance.now()-t0;}});
     const dt=performance.now()-t0;
-    setConn('ok');bumpQuota();
-    return{ok:true,models,latency:t1-t0,total:dt,reply:res.text,usage:res.usage,thinking:!!res.reasoning};
+    setConn('ok');bumpQuota();syncParams();renderHeader();renderMessages();
+    return{ok:true,models,latency:first==null?dt:first,total:dt,reply:res.text,usage:res.usage,thinking:!!res.reasoning};
   }catch(e){setConn('err');return{ok:false,error:friendlyError(e)};}
 }
 async function probeVision(){
@@ -1511,6 +2132,9 @@ async function runAssistant(){
         res=await callChat(Object.assign({messages:buildApiMessages(s)},hooks));
       }else throw e;
     }
+    if(!am.content&&res.text)am.content=res.text;
+    if(!am.reasoning&&res.reasoning)am.reasoning=res.reasoning;
+    if(!chars)chars=am.content.length;
     am.pending=false;
     const total=performance.now()-t0;
     am.stats={first:first,total:total,chars:chars,
@@ -1681,14 +2305,14 @@ function renderSessionList(){
   }).join('')||'<div class="note" style="padding:16px 10px;text-align:center">没有会话</div>';
 }
 function renderHeader(){
-  const s=curSession(),c=state.cfg,n=s?s.messages.length:0;
+  const s=curSession(),c=state.cfg,n=s?s.messages.length:0,model=c.model||'未选择模型';
   $('#chatTitle').textContent=s?s.title:'新会话';
-  $('#chatSub').textContent=c.model+' · '+(c.stream?'流式':'非流式')+' · 最大输出 '+c.maxTokens+(n?' · '+n+' 条消息':'');
-  $('#brandSub').textContent=c.model+(c.apiKey?'':' · 未填密钥');
+  $('#chatSub').textContent=model+' · '+(c.apiType==='ollama'?'Ollama':'OpenAI 兼容')+' · '+(c.stream?'流式':'非流式')+' · 最大输出 '+c.maxTokens+(n?' · '+n+' 条消息':'');
+  $('#brandSub').textContent=model;
   $('#paramChip').innerHTML='温度 <b>'+c.temperature+'</b> · 输出 <b>'+c.maxTokens+'</b>'+(c.thinking?' · <b style="color:var(--warn)">思考</b>':'')+(c.vision?' · <b style="color:var(--ok)">视觉</b>':'');
-  const models=state.models.length?state.models.slice():[c.model];
-  if(!models.includes(c.model))models.unshift(c.model);
-  $('#modelSel').innerHTML=models.map(m=>`<option value="${esc(m)}"${m===c.model?' selected':''}>${esc(m)}</option>`).join('');
+  const models=state.models.length?state.models.slice():(c.model?[c.model]:[]);
+  if(c.model&&!models.includes(c.model))models.unshift(c.model);
+  $('#modelSel').innerHTML=models.length?models.map(m=>`<option value="${esc(m)}"${m===c.model?' selected':''}>${esc(m)}</option>`).join(''):'<option value="">未选择模型</option>';
 }
 function renderQuota(){
   const q=state.quota,lim=state.cfg.dailyLimit||1000,pct=clamp(q.count/lim*100,0,100);
@@ -1808,7 +2432,7 @@ function toggleMic(){
 function autosize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(240,t.scrollHeight)+'px';}
 function sanitize(t){return String(t||'未命名').replace(/[\\/:*?"<>|]/g,'_').slice(0,60);}
 function sessionToMd(s){
-  let out='# '+s.title+'\n\n> 模型：'+state.cfg.model+' · 导出时间：'+new Date().toLocaleString()+'\n\n';
+  let out='# '+s.title+'\n\n> 模型：'+(state.cfg.model||'未记录')+' · 导出时间：'+new Date().toLocaleString()+'\n\n';
   for(const m of s.messages){
     if(m.role==='user'){
       out+='## 提问\n\n';
@@ -1857,21 +2481,25 @@ function setTab(t){
 function buildParams(){
   $('#tab-params').innerHTML=`
   <div class="card">
-    <h4>连接</h4>
-    <div class="field"><label>接口地址（Base URL）</label>
-      <input class="inp mono" id="fBase" placeholder="http://192.168.1.216:8080/v1">
-      <div class="row" style="margin-top:6px">
-        <button class="btn sm" data-base="http://192.168.1.216:8080/v1">个人入口</button>
-        <button class="btn sm" data-base="http://192.168.1.216:8010/v1">公共入口</button>
-        <button class="btn sm" data-base="http://127.0.0.1:8011/v1">本机代理</button>
-      </div>
-      <div class="note" style="margin-top:6px">网页只能连<b>个人入口</b>（8080）：公共入口（8010）会拒绝带 Origin 的请求，浏览器直连会报「连不上服务」。只有 8010 的 key 时，先在本机运行 <code>q4代理.js</code>，再点「本机代理」。</div>
+    <h4>连接 <small>OpenAI 兼容 / Ollama 原生</small></h4>
+    <button class="btn primary" id="btnLocalConnect" style="width:100%">${icon('plug')}一键扫描并连接本地模型</button>
+    <div class="note" style="margin:6px 0 10px">自动探测 Ollama、LM Studio、llama.cpp、vLLM、LocalAI、Jan、GPT4All、Xinference、KoboldCpp、SGLang 等常见服务。</div>
+    <div class="field"><label>接口协议</label>
+      <select class="inp" id="fApiType">
+        <option value="openai">OpenAI 兼容接口</option>
+        <option value="ollama">Ollama 原生接口</option>
+      </select>
     </div>
-    <div class="field"><label>API Key</label>
-      <div class="row"><input class="inp mono" id="fKey" type="password" placeholder="sk-..."><button class="btn sm" id="fKeyToggle">显示</button></div>
+    <div class="field"><label>接口地址（Base URL）</label>
+      <input class="inp mono" id="fBase" placeholder="http://127.0.0.1:1234/v1">
+      <div class="local-presets" style="margin-top:6px">${LOCAL_PRESETS.map(p=>`<button class="btn sm" data-base="${esc(p.base)}" data-api-type="${p.type}">${esc(p.name)}</button>`).join('')}</div>
+      <div class="note" style="margin-top:6px">OpenAI 兼容地址通常以 <code>/v1</code> 结尾；Ollama 原生地址填写端口根目录，例如 <code>http://127.0.0.1:11434</code>。</div>
+    </div>
+    <div class="field"><label>API Key <small>本地服务通常可留空</small></label>
+      <div class="row"><input class="inp mono" id="fKey" type="password" placeholder="本地服务通常不需要"><button class="btn sm" id="fKeyToggle">显示</button></div>
     </div>
     <div class="field"><label>模型名称</label>
-      <input class="inp mono" id="fModel" list="modelList" placeholder="qwen4-35b-a3b">
+      <input class="inp mono" id="fModel" list="modelList" placeholder="连接后自动选择，也可手动填写">
       <datalist id="modelList"></datalist>
     </div>
     <div class="row">
@@ -1907,8 +2535,8 @@ function buildParams(){
   <div class="card">
     <h4>运行方式</h4>
     <div class="sw"><div><b>流式输出</b><span>边生成边显示，体验好很多</span></div><button class="toggle" id="tStream"></button></div>
-    <div class="sw"><div><b>思考模式</b><span>默认关闭。开启后同一个问题慢约 12 倍，token 消耗暴涨</span></div><button class="toggle" id="tThink"></button></div>
-    <div class="sw"><div><b>模型支持视觉</b><span>开启后图片直接作为图片发送。实测该模型能读图；服务端拒绝时会自动退回 OCR</span></div><button class="toggle" id="tVision"></button></div>
+    <div class="sw"><div><b>思考模式</b><span>关闭时会显式请求不输出思考内容；开启后通常更慢、输出更多。仅部分模型支持</span></div><button class="toggle" id="tThink"></button></div>
+    <div class="sw"><div><b>模型支持视觉</b><span>开启后图片直接作为图片发送；服务端拒绝时自动退回 OCR</span></div><button class="toggle" id="tVision"></button></div>
     <div class="sw"><div><b>上下文超限自动裁剪</b><span>关闭后超限会直接报错</span></div><button class="toggle" id="tTrim"></button></div>
     <div class="row" style="margin-top:8px"><button class="btn sm" id="btnProbe">${icon('eye')}探测视觉能力</button></div>
     <div class="note" id="probeOut" style="margin-top:6px"></div>
@@ -1940,7 +2568,7 @@ function buildParams(){
 function syncParams(){
   const c=state.cfg;
   const set=(id,v)=>{const el=$('#'+id);if(el&&el.value!==String(v))el.value=v;};
-  set('fBase',c.baseUrl);set('fKey',c.apiKey);set('fModel',c.model);set('fSys',c.systemPrompt);
+  set('fApiType',c.apiType||'openai');set('fBase',c.baseUrl);set('fKey',c.apiKey);set('fModel',c.model);set('fSys',c.systemPrompt);
   set('fTemp',c.temperature);set('fTopP',c.topP);set('fMax',c.maxTokens);set('fPP',c.presencePenalty);set('fFP',c.frequencyPenalty);
   set('fCtx',c.contextLimit);set('fDaily',c.dailyLimit);set('fOcrLang',c.ocrLang);set('fOcrUrl',c.ocrUrl);set('fPdfUrl',c.pdfJsUrl);set('fAsr',c.asrModel);
   const t=(id,v)=>{const el=$('#'+id);if(el)el.textContent=v;};
@@ -1965,6 +2593,9 @@ function bindParams(){
     });
   };
   upd('fBase','baseUrl');upd('fKey','apiKey',{header:true});upd('fModel','model',{header:true});
+  $('#fBase').addEventListener('change',()=>{c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();});
+  $('#fApiType').onchange=e=>{c.apiType=e.target.value;c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();renderHeader();};
+  $('#btnLocalConnect').onclick=openLocalConnect;
   upd('fSys','systemPrompt',{ctx:true});
   upd('fTemp','temperature',{num:true,header:true});upd('fTopP','topP',{num:true});
   upd('fMax','maxTokens',{num:true,min:16,header:true,ctx:true});
@@ -1973,7 +2604,11 @@ function bindParams(){
   upd('fOcrLang','ocrLang');upd('fOcrUrl','ocrUrl');upd('fPdfUrl','pdfJsUrl');upd('fAsr','asrModel');
   box.addEventListener('click',e=>{
     const b=e.target.closest('[data-base]');
-    if(b){c.baseUrl=b.dataset.base;saveCfg();syncParams();return;}
+    if(b){
+      c.baseUrl=b.dataset.base;if(b.dataset.apiType)c.apiType=b.dataset.apiType;
+      c.baseUrl=normalizeBase(c.baseUrl,c.apiType);c.thinking=false;
+      saveCfg();syncParams();renderHeader();return;
+    }
     const mx=e.target.closest('[data-max]');
     if(mx){c.maxTokens=+mx.dataset.max;saveCfg();syncParams();renderHeader();renderCtx();}
   });
@@ -1988,7 +2623,10 @@ function bindParams(){
   };
   const tog=(id,key,after)=>$('#'+id).onclick=()=>{c[key]=!c[key];saveCfg();syncParams();renderHeader();if(after)after();};
   tog('tStream','stream');
-  tog('tThink','thinking',()=>toast(c.thinking?'思考模式已开启：回答更准，但会慢很多。':'思考模式已关闭','info',3200));
+  $('#tThink').onclick=()=>{
+    c.thinking=!c.thinking;saveCfg();syncParams();renderHeader();
+    toast(c.thinking?'思考模式已开启：仅支持的模型会生效，通常会更慢。':'思考模式已关闭','info',3200);
+  };
   tog('tVision','vision',()=>{
     if(!c.vision)return;
     for(const a of state.pending)if(a.kind==='image'){a.sendAs='image';}
@@ -2006,8 +2644,10 @@ function bindParams(){
   };
   $('#btnModels').onclick=async()=>{
     try{
-      c.baseUrl=normalizeBase(c.baseUrl);saveCfg();syncParams();
-      const list=await fetchModels();syncParams();renderHeader();
+      c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();
+      const list=await fetchModels();
+      if(list.length&&(!c.model||!list.includes(c.model)))c.model=list[0];
+      saveCfg();syncParams();renderHeader();
       toast('拉取到 '+list.length+' 个模型','ok');
     }catch(e){toast('拉取失败：'+friendlyError(e),'err',6000);}
   };
@@ -2025,7 +2665,7 @@ function bindParams(){
   $('#btnExportAll').onclick=()=>download('全部会话.json',JSON.stringify(state.sessions,null,2),'application/json');
   $('#btnClearAll').onclick=async()=>{
     if(!await confirmBox('清空全部会话？此操作不可恢复，建议先导出。','清空'))return;
-    state.sessions=[];newSession();saveSessions();renderSessionList();renderHeader();renderMessages();
+    state.sessions=[];newSession();saveSessions();persistSessions();renderSessionList();renderHeader();renderMessages();
   };
 }
 
@@ -2076,7 +2716,7 @@ function renderBatchTab(){
     <div class="field"><label>任务列表（每行一条）</label>
       <textarea class="inp" id="batchInput" rows="8" placeholder="把下面这段材料总结成三条要点：……&#10;翻译成英文：……">${esc(b.input||'')}</textarea></div>
     <div class="field"><label>每条之间的间隔（毫秒）</label><input class="inp mono" id="batchDelay" type="number" value="0" min="0" step="200"></div>
-    <div class="note" style="margin-bottom:8px">系统提示词沿用「参数」里的设置。个人入口每天 1000 次请求；上万条的批量任务请排在晚上 20:00 之后。</div>
+    <div class="note" style="margin-bottom:8px">系统提示词沿用「参数」里的设置。批量任务会连续请求模型服务，注意显存、CPU/GPU 负载和接口限流；任务较多时适当增加间隔。</div>
     <div class="row"><button class="btn primary" id="batchRun">${icon('play')}开始</button><button class="btn" id="batchStop" disabled>${icon('stop')}停止</button></div>
     <div class="b-prog" id="batchProg" style="margin-top:10px"><i style="width:0"></i></div>
     <div class="note" id="batchStat" style="margin-top:6px"></div>
@@ -2100,27 +2740,27 @@ function renderBatchTab(){
 
 /* ---------- 诊断面板 ---------- */
 const FAQ=[
-  {q:'401 Unauthorized / 无效的 API Key',a:'Key 错了、多了空格，或者根本没带上。重新复制，注意前后不要有空格。'},
-  {q:'404 Not Found',a:'地址结尾的 <code>/v1</code> 重复了（填成了 <code>.../v1/v1</code>）或者漏了。地址只写到 <code>/v1</code> 为止。'},
-  {q:'回答是空的',a:'<code>max_tokens</code> 太小，思考把额度吃光了。调到 1000 以上；本页已经默认关闭思考模式。'},
-  {q:'回答明显变慢、token 消耗暴涨',a:'思考模式被打开了。在「参数 → 运行方式」里关掉它；本页会显式发送关闭参数。'},
-  {q:'等很久没反应',a:'输入太长，模型正在读材料。100 万字首次读入约 8 分钟，50 万字约 2 分钟。'},
-  {q:'503 Service Unavailable',a:'模型服务没起来，联系管理员重启服务。'},
-  {q:'报「上下文超限」',a:'单次输入超过上限。分段处理，或者先点右上角「压缩成笔记」。'},
-  {q:'让它看图，它说看不到',a:'先点「诊断 → 探测视觉」确认一下。实测这个模型能读图；万一服务端拒绝，页面会自动改用 OCR 文字模式，不用手动改设置。'},
-  {q:'问今天新闻，它答错或说不知道',a:'模型不联网，知识有截止日期。需要时效信息就把资料正文一起贴给它。'},
-  {q:'浏览器报 CORS / Failed to fetch',a:'8010 公共入口会拒绝带 Origin 的浏览器请求，所以网页连它一定失败。用 8080 个人入口，或者在本机运行 <code>q4代理.js</code>（监听 127.0.0.1:8011）后点「本机代理」。'}
+  {q:'支持哪些本地模型服务？',a:'支持所有提供 OpenAI 兼容 <code>/v1/chat/completions</code> 的服务，例如 LM Studio、llama.cpp、vLLM、LocalAI、Jan、GPT4All、Xinference、KoboldCpp、SGLang；也支持 Ollama 原生 <code>/api/chat</code>。'},
+  {q:'一键连接找不到模型',a:'先确认模型服务已经启动并监听了对应端口。若提示 CORS 受限，需要在服务端允许当前页面来源；Ollama 可设置 <code>OLLAMA_ORIGINS=*</code> 后重启。'},
+  {q:'401 Unauthorized / 无效的 API Key',a:'远程服务通常需要 Key；大多数本地服务不需要。若需要，请检查 Key 是否正确、前后是否带空格。'},
+  {q:'404 Not Found',a:'检查协议和地址：OpenAI 兼容地址通常以 <code>/v1</code> 结尾；Ollama 原生地址填写端口根目录，例如 <code>http://127.0.0.1:11434</code>。'},
+  {q:'回答是空的',a:'可能是最大输出太小、模型只返回了思考内容，或服务端不兼容某些参数。页面会自动尝试精简参数；也可以调大最大输出后重试。'},
+  {q:'回答明显变慢',a:'速度取决于模型大小、量化方式、显卡、上下文长度和思考模式。可在「参数 → 运行方式」里关闭思考模式。'},
+  {q:'等很久没反应',a:'模型可能正在加载，或正在处理很长的输入。可以先观察模型服务窗口的日志。'},
+  {q:'503 Service Unavailable',a:'模型服务没启动、模型仍在加载，或当前模型不可用。'},
+  {q:'报「上下文超限」',a:'单次输入超过当前模型上限。分段处理、减少附件，或者先点右上角「压缩成笔记」。'},
+  {q:'让它看图，它说看不到',a:'先点「诊断 → 探测视觉」。模型不支持视觉时，页面会自动改用 OCR 文字模式。'},
+  {q:'如何下载模型生成的文件？',a:'让模型把文件内容放进代码块即可。页面会识别常见文件名写法，回答下方会出现「文件」按钮，代码块右上角也有「下载」。'},
+  {q:'浏览器报 CORS / Failed to fetch',a:'说明服务端拒绝了浏览器跨域请求。请在模型服务中允许当前页面来源后重试；Ollama 可设置 <code>OLLAMA_ORIGINS=*</code> 并重启。'}
 ];
-const SPEED=[['几百字','瞬间','约 175 字/秒'],['1 万字','约 1 秒','约 175 字/秒'],['4 万字','约 2.5 秒','约 173 字/秒'],['8 万字','约 4.6 秒','约 173 字/秒'],['25 万字','约 13 秒','约 153 字/秒'],['50 万字','约 2 分钟','约 114 字/秒'],['100 万字','约 8 分钟','约 91 字/秒']];
 function renderDiagTab(){
   $('#tab-diag').innerHTML=`<div class="card"><h4>连接自检</h4>
     <div class="row"><button class="btn primary" id="diagRun">${icon('zap')}一键自检</button><button class="btn" id="diagVision">${icon('eye')}探测视觉</button></div>
     <div class="d-list" id="diagList" style="margin-top:10px"></div>
   </div>
   <div class="card"><h4>常见问题</h4>${FAQ.map(f=>`<details class="faq"><summary>${esc(f.q)}</summary><div class="in">${f.a}</div></details>`).join('')}</div>
-  <div class="card"><h4>耗时预期</h4>
-    ${SPEED.map(r=>`<div class="kv"><span>${r[0]}</span><b>${r[1]} · ${r[2]}</b></div>`).join('')}
-    <div class="note" style="margin-top:8px">20 万字以内随便用；超过 50 万字第一次要等几分钟，建议一次问完多个问题。</div>
+  <div class="card"><h4>性能提示</h4>
+    <div class="note">生成速度取决于模型大小、量化方式、显卡、上下文长度和思考模式。首次加载模型可能需要等待；长材料建议一次提出多个问题，避免反复重复发送。</div>
   </div>`;
   $('#diagRun').onclick=selfCheck;
   $('#diagVision').onclick=async()=>{
@@ -2143,11 +2783,13 @@ async function selfCheck(){
   const list=$('#diagList'),c=state.cfg;
   const add=(cls,mark,title,small)=>list.insertAdjacentHTML('beforeend',`<div class="d-item ${cls}"><i>${mark}</i><div>${title}${small?`<small>${small}</small>`:''}</div></div>`);
   list.innerHTML='';
-  c.baseUrl=normalizeBase(c.baseUrl);saveCfg();syncParams();
-  if(/^https?:\/\//.test(c.baseUrl)&&/\/v1$/.test(c.baseUrl))add('ok','✓','地址格式正确',esc(c.baseUrl));
-  else add('warn','!','地址格式可疑','建议以 http(s):// 开头、以 /v1 结尾。当前：'+esc(c.baseUrl));
+  c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();
+  if(!c.baseUrl)add('err','✕','尚未配置接口地址','点击「一键连接」自动扫描，或手动填写 Base URL。');
+  else if(/^https?:\/\//.test(c.baseUrl))add('ok','✓','接口地址格式有效',esc(c.baseUrl));
+  else add('err','✕','接口地址格式错误','应以 http:// 或 https:// 开头。当前：'+esc(c.baseUrl));
   if(c.apiKey.trim())add('ok','✓','已填写 API Key','长度 '+c.apiKey.trim().length+' 位');
-  else add('err','✕','没有填写 API Key','401 的常见原因');
+  else add('warn','!','未填写 API Key','大多数本地服务不需要；远程服务可能返回 401。');
+  if(!c.model)add('err','✕','尚未选择模型','连接后从模型列表选择，或手动填写模型名。');
   const pend=document.createElement('div');pend.className='d-item run';pend.innerHTML='<i>…</i><div>正在测试接口…</div>';
   list.appendChild(pend);
   const r=await testConnection();
@@ -2160,7 +2802,7 @@ async function selfCheck(){
     const has=r.models.includes(c.model);
     add(has?'ok':'warn',has?'✓':'!',has?'模型 '+esc(c.model)+' 可用':'模型列表里没有 '+esc(c.model),esc(r.models.join('、')));
   }
-  add(r.thinking?'warn':'ok',r.thinking?'!':'✓',r.thinking?'模型返回了思考过程（思考模式是开着的）':'思考模式处于关闭状态');
+  add(r.thinking?'warn':'ok',r.thinking?'!':'✓',r.thinking?'模型返回了思考过程':'本次回复没有返回思考过程');
   add('ok','✓','今日已用 '+state.quota.count+' / '+c.dailyLimit+' 次请求');
 }
 
@@ -2189,15 +2831,16 @@ function bindEvents(){
           state.sessions.unshift(s);n++;
         }
         if(!n)throw new Error('文件里没有会话');
-        saveSessions();renderSessionList();toast('已导入 '+n+' 个会话','ok');
+        saveSessions();persistSessions();renderSessionList();toast('已导入 '+n+' 个会话','ok');
       }catch(e){toast('导入失败：'+e.message,'err',5200);}
     };
     inp.click();
   };
   $('#btnSettings').onclick=()=>{
     state.cfg.panelOpen=true;saveCfg();applyLayout();setTab('params');
-    const k=$('#fKey');if(k&&!k.value)k.focus();else $('#fBase').focus();
+    setTimeout(()=>{const b=$('#btnLocalConnect');if(b)b.focus();},0);
   };
+  $('#btnConnect').onclick=openLocalConnect;
   $('#btnSide').onclick=()=>{state.cfg.sideOpen=!state.cfg.sideOpen;saveCfg();applyLayout();};
   $('#btnPanel').onclick=()=>{state.cfg.panelOpen=!state.cfg.panelOpen;saveCfg();applyLayout();};
   $('#modelSel').onchange=e=>{state.cfg.model=e.target.value;saveCfg();syncParams();renderHeader();};
@@ -2210,6 +2853,7 @@ function bindEvents(){
       {ic:'copy',t:'复制全文',fn:()=>copyText(sessionToMd(s))}
     ]);
   };
+  $('#btnMonitor').onclick=()=>window.open('模型监控.html','_blank');
   $('#btnCompress').onclick=compressSession;
   $('#paramChip').onclick=()=>{state.cfg.panelOpen=true;saveCfg();applyLayout();setTab('params');};
   $$('#panelTabs button').forEach(b=>{
@@ -2242,6 +2886,8 @@ function bindEvents(){
     const el=e.target.closest('[data-att]');if(el)openAtt(el.dataset.att);
   });
   $('#msgs').addEventListener('click',async e=>{
+    if(e.target.closest('[data-connect-local]')){openLocalConnect();return;}
+    if(e.target.closest('[data-open-settings]')){$('#btnSettings').click();return;}
     const quick=e.target.closest('[data-quick]');
     if(quick){const i=$('#input');i.value=quick.dataset.quick;autosize();i.focus();debouncedCtx();return;}
     const att=e.target.closest('[data-att]');
@@ -2249,9 +2895,14 @@ function bindEvents(){
     const btn=e.target.closest('[data-act]');if(!btn)return;
     const act=btn.dataset.act;
     if(act==='copy-code'){copyText(btn.closest('.code').querySelector('pre').textContent);return;}
+    if(act==='download-code'){
+      const name=artifactDownloadName(btn.dataset.name),code=btn.closest('.code').querySelector('pre').textContent;
+      download(name,code,btn.dataset.mime);toast('已下载 '+name,'ok',1800);return;
+    }
     const el=btn.closest('.msg'),id=el?el.dataset.id:null,f=id?findMsg(id):null;
     if(!f)return;
     if(act==='copy')copyText(f.m.content||'');
+    else if(act==='files')openArtifacts(f.m.content||'');
     else if(act==='edit')editMsg(id);
     else if(act==='regen')regen(id);
     else if(act==='del')delMsg(id);
@@ -2281,14 +2932,16 @@ function bindEvents(){
 }
 const debouncedCtx=debounce(renderCtx,220);
 
-function init(){
+async function init(){
   $('#logo').innerHTML=icon('bot');
   $('#btnNew').innerHTML=icon('plus')+'<span>新建会话</span>';
   $('#searchIc').innerHTML=icon('search');
   $('#btnImport').innerHTML=icon('upload');
   $('#btnSettings').innerHTML=icon('sliders');
+  $('#btnConnect').innerHTML=icon('plug')+'<span>一键连接</span>';
   $('#btnSide').innerHTML=icon('panelL');
   $('#btnExport').innerHTML=icon('download');
+  $('#btnMonitor').innerHTML=icon('pulse');
   $('#btnCompress').innerHTML=icon('compress');
   $('#btnPanel').innerHTML=icon('panelR');
   $('#btnFile').innerHTML=icon('clip');
@@ -2302,14 +2955,18 @@ function init(){
   if(window.innerWidth<=820)state.cfg.sideOpen=false;
   applyLayout();
   buildParams();bindParams();syncParams();setTab('params');
+  await loadSessions();
   if(!state.sessions.length)newSession();
   else{state.sessions.sort((a,b)=>b.updatedAt-a.updatedAt);state.activeId=state.sessions[0].id;}
   bindEvents();
   renderSessionList();renderHeader();renderQuota();renderMessages();renderTray();updateSendUI();
-  if(state.cfg.apiKey&&state.cfg.apiKey.trim()){
-    fetchModels().then(list=>{setConn('ok');syncParams();renderHeader();}).catch(e=>{setConn('err');});
+  if(state.cfg.baseUrl){
+    fetchModels().then(list=>{
+      if(list.length&&(!state.cfg.model||!list.includes(state.cfg.model)))state.cfg.model=list[0];
+      saveCfg();setConn('ok');syncParams();renderHeader();renderMessages();
+    }).catch(()=>{setConn(state.cfg.apiKey&&state.cfg.apiKey.trim()?'err':'');});
   }else{
-    setTimeout(()=>toast('先在右侧「参数 → 连接」里填 API Key，点「测试连接」验证一下。','info',7000),400);
+    setTimeout(()=>toast('点击右上角「一键连接」，自动查找本机运行的大模型。','info',6000),400);
   }
 }
 init();
