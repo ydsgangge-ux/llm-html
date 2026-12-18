@@ -92,7 +92,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .status.busy i{background:var(--warn);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.25}}
 
-.msgs{flex:1 1 0;min-height:0;overflow-y:auto;padding:20px 16px 8px;scroll-behavior:smooth}
+.chat-body{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.msgs{flex:1 1 0;min-height:0;overflow-y:auto;padding:20px 34px 8px 16px;scroll-behavior:smooth}
 .msgs-inner{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .msg{display:flex;gap:10px;animation:fade .22s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}}
@@ -346,6 +347,72 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
 @keyframes spin{to{transform:rotate(360deg)}}
 .mask.drop{background:rgba(76,141,255,.14);backdrop-filter:none;border:2px dashed var(--acc);z-index:70}
 
+/* ---------- 会话导航 ---------- */
+.chat-nav{position:absolute;right:8px;top:14px;bottom:14px;width:26px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:18;pointer-events:none;opacity:0;transition:opacity .18s}
+.chat-nav.show{opacity:1;pointer-events:auto}
+.nav-marks{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:2px;overflow:hidden;padding:2px 0}
+.nav-mark{flex:0 0 0;min-height:3px;border-radius:99px;background:var(--line2);border:none;padding:0;cursor:pointer;transition:background .15s,width .15s;margin:0 auto;width:4px}
+.nav-mark:hover{background:var(--acc2);width:6px}
+.nav-mark.active{background:linear-gradient(180deg,var(--acc),var(--acc2));width:6px;box-shadow:0 0 0 3px rgba(76,141,255,.18)}
+.nav-ctrls{display:flex;flex-direction:column;gap:2px;flex:none}
+.nav-mini{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:var(--dim);background:var(--panel);border:1px solid var(--line);transition:.12s}
+.nav-mini:hover{color:var(--text);border-color:var(--acc);background:var(--hover)}
+.nav-mini:disabled{opacity:.35;cursor:default}
+.nav-mini:hover:disabled{border-color:var(--line);background:var(--panel);color:var(--dim)}
+.nav-mini svg{width:13px;height:13px}
+.nav-preview{position:absolute;right:44px;width:282px;max-width:calc(100% - 64px);background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);padding:10px 12px;z-index:22;pointer-events:none;opacity:0;transform:translateX(6px);transition:opacity .14s,transform .14s}
+.nav-preview.show{opacity:1;transform:none}
+.np-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);margin-bottom:5px}
+.np-num{color:var(--acc2);font-weight:600;letter-spacing:.4px}
+.np-q{font-size:12.8px;line-height:1.62;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.np-meta{margin-top:7px;padding-top:6px;border-top:1px dashed var(--line);font-size:11px;color:var(--faint);display:flex;flex-wrap:wrap;gap:8px}
+.nav-latest{position:absolute;right:46px;bottom:12px;z-index:20;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow);font-size:12px;color:var(--dim);opacity:0;transform:translateY(6px);pointer-events:none;transition:.16s}
+.nav-latest.show{opacity:1;transform:none;pointer-events:auto}
+.nav-latest:hover{color:var(--text);border-color:var(--acc)}
+.nav-latest svg{width:13px;height:13px}
+.toc-mask{position:absolute;inset:0;z-index:29;background:rgba(0,0,0,.22);opacity:0;visibility:hidden;transition:.2s}
+.toc-mask.show{opacity:1;visibility:visible}
+.chat-toc{position:absolute;right:0;top:0;bottom:0;width:min(356px,calc(100% - 24px));background:var(--panel);border-left:1px solid var(--line2);box-shadow:-18px 0 44px rgba(0,0,0,.28);z-index:30;display:flex;flex-direction:column;transform:translateX(104%);transition:transform .22s cubic-bezier(.2,.7,.3,1),visibility .22s;visibility:hidden}
+.chat-toc.open{transform:none;visibility:visible}
+.toc-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.toc-hd b{font-size:13.5px;display:flex;align-items:center;gap:7px}
+.toc-hd b svg{width:15px;height:15px;color:var(--acc2)}
+.toc-sub{display:block;margin-top:3px;font-size:11px;color:var(--faint)}
+.toc-search{flex:none;padding:10px 12px 6px}
+.toc-search input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12.5px;color:var(--text)}
+.toc-search input:focus{outline:none;border-color:var(--acc)}
+.toc-actions{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px 9px;border-bottom:1px solid var(--line)}
+.toc-actions .btn{padding:4px 9px;font-size:11.5px}
+.toc-kbd{margin-left:auto;font-size:10.5px;color:var(--faint);white-space:nowrap}
+.toc-list{flex:1;min-height:0;overflow-y:auto;padding:8px 8px 14px;display:flex;flex-direction:column;gap:4px}
+.toc-item{border-radius:10px;border:1px solid transparent;transition:.12s;cursor:pointer;padding:8px 9px}
+.toc-item:hover{background:var(--hover);border-color:var(--line)}
+.toc-item.active{background:rgba(76,141,255,.09);border-color:rgba(76,141,255,.35)}
+.toc-main{display:flex;gap:8px;align-items:flex-start}
+.toc-num{flex:none;min-width:24px;height:19px;padding:0 5px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font:10.5px var(--mono);color:var(--dim)}
+.toc-item.active .toc-num{background:var(--acc);border-color:var(--acc);color:#fff}
+.toc-txt{min-width:0;flex:1}
+.toc-q{font-size:12.5px;line-height:1.55;color:var(--text);word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.toc-q.is-note{color:var(--acc2)}
+.toc-q mark,.toc-hit mark{background:rgba(245,176,65,.25);color:var(--warn);border-radius:3px;padding:0 1px}
+.toc-hit{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dim);word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.toc-hit::before{content:"回答命中 · ";color:var(--warn)}
+.toc-meta{margin-top:4px;font-size:10.5px;color:var(--faint);display:flex;flex-wrap:wrap;gap:7px}
+.toc-subs{margin:6px 0 0 32px;padding-left:8px;border-left:1px dashed var(--line2)}
+.toc-subs summary{cursor:pointer;font-size:11px;color:var(--faint);padding:2px 0;list-style:none;display:flex;align-items:center;gap:4px}
+.toc-subs summary::-webkit-details-marker{display:none}
+.toc-subs summary::before{content:"▸";transition:.15s}
+.toc-subs[open] summary::before{transform:rotate(90deg)}
+.toc-sub-btn{display:block;width:100%;text-align:left;font-size:11.3px;line-height:1.55;color:var(--dim);padding:3px 4px;border-radius:5px;border:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc-sub-btn:hover{background:var(--hover);color:var(--text)}
+.toc-sub-btn.on{color:var(--acc2)}
+.toc-empty{padding:26px 12px;text-align:center;font-size:12px;color:var(--faint);line-height:1.8}
+.nav-btn{position:relative}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.nav-badge{position:absolute;top:-2px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--acc);color:#fff;font:10px/16px var(--mono);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.msg.jump-flash .bubble,.msg.jump-flash .body{animation:jumpFlash 1.5s ease;border-radius:10px}
+@keyframes jumpFlash{0%{background:rgba(76,141,255,.16)}100%{background:transparent}}
+
 @media (max-width:1180px){
   .app,.app.no-panel{grid-template-columns:248px minmax(0,1fr)}
   .app.no-side,.app.no-side.no-panel{grid-template-columns:minmax(0,1fr)}
@@ -363,6 +430,12 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
   .artifact-hd{flex-wrap:wrap}
   .artifact-meta{display:none}
   .artifact-hd .inp{flex-basis:100%}
+  .msgs{padding:18px 28px 8px 12px}
+  .chat-nav{right:2px;top:10px;bottom:10px}
+  .nav-preview{right:34px;width:236px}
+  .nav-latest{right:34px;bottom:8px}
+  .toc-kbd{display:none}
+  .nav-badge{display:none}
 }
 </style>
 </head>
@@ -397,11 +470,37 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
         <button class="ibtn" id="btnMonitor" title="运行监控（浏览器拦截时用 启动监控.bat）"></button>
         <button class="ibtn" id="btnExport" title="导出 / 复制"></button>
         <button class="ibtn" id="btnCompress" title="把当前会话压缩成笔记"></button>
+        <button class="ibtn nav-btn" id="btnNav" title="会话导航（问答目录 / 时间轴）"></button>
         <button class="ibtn" id="btnPanel" title="参数面板"></button>
       </div>
     </header>
 
-    <section class="msgs" id="msgs"><div class="msgs-inner" id="msgsInner"></div></section>
+    <div class="chat-body" id="chatBody">
+      <section class="msgs" id="msgs"><div class="msgs-inner" id="msgsInner"></div></section>
+      <div class="chat-nav" id="chatNav">
+        <div class="nav-marks" id="navMarks"></div>
+        <div class="nav-ctrls">
+          <button class="nav-mini" id="navPrev" type="button" title="上一问（Alt+↑）"></button>
+          <button class="nav-mini" id="navNext" type="button" title="下一问（Alt+↓）"></button>
+        </div>
+      </div>
+      <div class="nav-preview" id="navPreview"></div>
+      <button class="nav-latest" id="navLatest" type="button" title="回到最新"></button>
+      <div class="toc-mask" id="tocMask"></div>
+      <aside class="chat-toc" id="chatToc" aria-label="会话导航">
+        <div class="toc-hd">
+          <div><b id="tocTitle"></b><span class="toc-sub" id="tocSub"></span></div>
+          <button class="ibtn" id="tocClose" type="button" title="关闭"></button>
+        </div>
+        <div class="toc-search"><input id="tocSearch" placeholder="搜索提问、回答或小节标题…"></div>
+        <div class="toc-actions">
+          <button class="btn sm" id="tocTop" type="button">回到顶部</button>
+          <button class="btn sm" id="tocBottom" type="button">回到最新</button>
+          <span class="toc-kbd">Alt ↑/↓ 切换问题</span>
+        </div>
+        <div class="toc-list" id="tocList"></div>
+      </aside>
+    </div>
 
     <div class="ctx-bar" id="ctxBar">
       <span id="ctxTxt">上下文 0</span>
@@ -509,7 +608,10 @@ const ICONS={
   play:'<path d="M7 4v16l13-8z"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   pin:'<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 15v5"/>',
-  pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>'
+  pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  chevU:'<path d="m6 15 6-6 6 6"/>',
+  chevD:'<path d="m6 9 6 6 6-6"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'
 };
 function icon(n,cls=''){return `<svg viewBox="0 0 24 24" class="${cls}">${ICONS[n]||''}</svg>`;}
 
@@ -1024,10 +1126,11 @@ function renderMessages(){
   box.innerHTML=(!s||!s.messages.length)?welcomeHtml():s.messages.map(renderMsg).join('');
   scrollBottom(true);
   renderCtx();
+  scheduleChatNav();
 }
 function scrollBottom(force){
-  const m=$('#msgs');
-  if(force||m.scrollHeight-m.scrollTop-m.clientHeight<140)m.scrollTop=m.scrollHeight;
+  const m=$('#msgs');if(!m)return;
+  if(force||m.scrollHeight-m.scrollTop-m.clientHeight<140)scrollMsgsTo(m.scrollHeight,false);
 }
 function updateStreaming(m){
   const el=$(`.msg[data-id="${m.id}"]`);if(!el)return;
@@ -1052,6 +1155,291 @@ function renderCtx(){
   $('#ctxTxt').innerHTML=`上下文约 <b style="color:var(--text)">${used.toLocaleString()}</b> / ${limit.toLocaleString()} token（${pct<0.1&&used?'<0.1':pct.toFixed(1)}%）`;
   $('#ctxRight').textContent=state.lastDropped?`已自动裁剪最早 ${state.lastDropped} 条消息`:'';
 }
+
+/* ---------- 会话导航：时间轴 + 问答目录 ---------- */
+const chatNav={turns:[],cur:-1,curHead:-1,open:false,raf:0,measRaf:0,sessionId:'',query:'',endTop:0};
+let chatNavBuildRaf=0;
+function scheduleChatNav(){
+  if(chatNavBuildRaf)return;
+  chatNavBuildRaf=requestAnimationFrame(()=>{chatNavBuildRaf=0;rebuildChatNav(true);});
+}
+function chatTurnsFromSession(s){
+  const turns=[];
+  if(!s)return turns;
+  for(const m of (s.messages||[])){
+    if(m.role==='user'){
+      turns.push({idx:turns.length,msgId:m.id,answerIds:[],question:(m.content||'').trim(),note:!!m.note,atts:(m.attachments||[]).length,ts:m.ts,ansText:'',chars:0,headings:[]});
+    }else if(m.role==='assistant'){
+      if(!turns.length)turns.push({idx:0,msgId:m.id,answerIds:[],question:'（助手消息）',note:false,atts:0,ts:m.ts,ansText:'',chars:0,headings:[]});
+      const t=turns[turns.length-1];
+      t.answerIds.push(m.id);t.ansText+=((m.content||'')+' ');t.chars+=(m.content||'').length;
+    }
+  }
+  return turns;
+}
+function rebuildChatNav(){
+  const s=curSession();
+  const sid=s?s.id:'';
+  if(chatNav.sessionId!==sid){
+    chatNav.sessionId=sid;chatNav.query='';chatNav.cur=-1;chatNav.curHead=-1;
+    const inp=$('#tocSearch');if(inp)inp.value='';
+    const list=$('#tocList');if(list)list.scrollTop=0;
+  }
+  const turns=chatTurnsFromSession(s);
+  chatNav.turns=turns;
+  const msgEls=new Map();
+  $$('#msgsInner .msg').forEach(el=>{if(el.dataset.id)msgEls.set(el.dataset.id,el);});
+  let seq=0;
+  for(const t of turns){
+    t.qOne=(t.question||'').replace(/\s+/g,' ');
+    t.el=msgEls.get(t.msgId)||null;
+    t.ansEls=t.answerIds.map(id=>msgEls.get(id)).filter(Boolean);
+    t.headings=[];
+    for(const ael of t.ansEls){
+      const prose=ael.querySelector('[data-role="content"]');
+      if(!prose)continue;
+      prose.querySelectorAll('h1,h2,h3').forEach(h=>{
+        const txt=(h.textContent||'').replace(/\s+/g,' ').trim();
+        if(!txt)return;
+        const id='nh'+(++seq);
+        h.dataset.navHead=id;
+        t.headings.push({id,text:txt,level:Number(h.tagName.slice(1))||1,el:h});
+      });
+    }
+  }
+  const btn=$('#btnNav'),badge=$('#navBadge'),rail=$('#chatNav');
+  if(btn){btn.disabled=!turns.length;btn.classList.toggle('on',chatNav.open);}
+  if(badge){badge.textContent=turns.length>99?'99+':String(turns.length);badge.classList.toggle('hidden',!turns.length);}
+  if(rail)rail.classList.toggle('show',turns.length>=2);
+  measureChatNav();
+  renderNavMarks();
+  renderTocList();
+  updateChatNavCurrent(true);
+}
+function measureChatNav(){
+  const msgs=$('#msgs'),inner=$('#msgsInner');
+  if(!msgs||!inner)return;
+  const turns=chatNav.turns;
+  if(!turns.length){chatNav.endTop=0;return;}
+  const innerRect=inner.getBoundingClientRect(),msgsRect=msgs.getBoundingClientRect();
+  const base=innerRect.top-msgsRect.top+msgs.scrollTop;
+  const innerTop=innerRect.top;
+  for(const t of turns){
+    if(t.el){const r=t.el.getBoundingClientRect();t.top=base+(r.top-innerTop);t.height=r.height;}
+    else t.top=null;
+    for(const h of t.headings){const hr=h.el.getBoundingClientRect();h.top=base+(hr.top-innerTop);}
+  }
+  let end=base+innerRect.height;
+  const last=turns[turns.length-1];
+  if(last&&last.el){const lr=last.el.getBoundingClientRect();end=base+(lr.bottom-innerTop);}
+  chatNav.endTop=end;
+}
+function renderNavMarks(){
+  const box=$('#navMarks');if(!box)return;
+  const turns=chatNav.turns;
+  if(turns.length<2){box.innerHTML='';return;}
+  const spans=turns.map((t,i)=>{
+    const top=t.top??0;
+    const next=i<turns.length-1?(turns[i+1].top??top+80):(chatNav.endTop||top+240);
+    return +(Math.max(28,next-top)).toFixed(2);
+  });
+  box.innerHTML=turns.map((t,i)=>`<button class="nav-mark${i===chatNav.cur?' active':''}" type="button" data-turn="${i}" style="flex-grow:${spans[i]}" title="第 ${i+1} 问" aria-label="第 ${i+1} 问"></button>`).join('');
+}
+function hlText(text,q){
+  text=String(text||'');q=String(q||'').trim();
+  if(!q)return esc(text);
+  const low=text.toLowerCase(),ql=q.toLowerCase();
+  let out='',i=0,idx=0;
+  while((idx=low.indexOf(ql,i))>=0){
+    out+=esc(text.slice(i,idx))+'<mark>'+esc(text.slice(idx,idx+ql.length))+'</mark>';
+    i=idx+ql.length;
+  }
+  return out+esc(text.slice(i));
+}
+function updateTocSub(){
+  const sub=$('#tocSub');if(!sub)return;
+  const turns=chatNav.turns;
+  if(!turns.length){sub.textContent='暂无可导航的提问';return;}
+  const q=(chatNav.query||'').trim();
+  const visible=$$('#tocList .toc-item').length;
+  sub.textContent=(q?`匹配 ${visible} / ${turns.length} 问`:`共 ${turns.length} 问`)+(chatNav.cur>=0?` · 当前第 ${chatNav.cur+1} 问`:'');
+}
+function renderTocList(){
+  const list=$('#tocList');if(!list)return;
+  const turns=chatNav.turns;
+  const inp=$('#tocSearch');
+  const q=(inp?inp.value:'').trim();
+  chatNav.query=q;
+  const ql=q.toLowerCase();
+  const items=[];
+  turns.forEach((t,i)=>{
+    const qText=t.qOne||'';
+    const qHit=!ql||qText.toLowerCase().includes(ql);
+    const ansHit=!ql||t.ansText.toLowerCase().includes(ql);
+    const headHit=!ql||t.headings.some(h=>h.text.toLowerCase().includes(ql));
+    if(ql&&!qHit&&!ansHit&&!headHit)return;
+    let hitHtml='';
+    if(ql&&!qHit&&!headHit&&ansHit){
+      const src=(t.ansText||'').replace(/\s+/g,' ');
+      const pos=src.toLowerCase().indexOf(ql);
+      if(pos>=0){
+        const snippet=(pos>24?'…':'')+src.slice(Math.max(0,pos-24),pos+ql.length+48)+(pos+ql.length+48<src.length?'…':'');
+        hitHtml=`<div class="toc-hit">${hlText(snippet,q)}</div>`;
+      }
+    }
+    const num=t.note?'笔':String(i+1).padStart(2,'0');
+    const meta=[`<span>${t.note?'压缩笔记':'第 '+(i+1)+' 问'}${t.ts?' · '+esc(fmtTime(t.ts)):''}</span>`];
+    if(t.chars)meta.push(`<span>回答 ${t.chars} 字</span>`);
+    if(t.atts)meta.push(`<span>${t.atts} 个附件</span>`);
+    const curHead=t.headings[chatNav.curHead];
+    const subs=t.headings.length?`<details class="toc-subs"><summary>回答目录 · ${t.headings.length} 节</summary>${
+      t.headings.map(h=>`<button type="button" class="toc-sub-btn${i===chatNav.cur&&curHead&&curHead.id===h.id?' on':''}" data-turn="${i}" data-hid="${h.id}" title="${esc(h.text)}">${esc(h.text)}</button>`).join('')
+    }</details>`:'';
+    items.push(`<div class="toc-item${i===chatNav.cur?' active':''}" data-turn="${i}">
+      <div class="toc-main">
+        <span class="toc-num">${num}</span>
+        <div class="toc-txt">
+          <div class="toc-q${t.note?' is-note':''}">${hlText(qText||'（空提问）',q)}</div>
+          ${hitHtml}
+          <div class="toc-meta">${meta.join('')}</div>
+        </div>
+      </div>${subs}</div>`);
+  });
+  list.innerHTML=items.join('')||`<div class="toc-empty">${ql?'没有匹配“'+esc(q)+'”的提问或回答':'当前会话还没有可导航的提问'}</div>`;
+  updateTocSub();
+}
+function updateChatNavCurrent(force){
+  const msgs=$('#msgs');const turns=chatNav.turns;
+  if(!msgs||!turns.length){
+    const latest=$('#navLatest');if(latest)latest.classList.remove('show');
+    return;
+  }
+  const st=msgs.scrollTop,ch=msgs.clientHeight,sh=msgs.scrollHeight;
+  let cur=0;
+  if(sh-ch>4&&st+ch>=sh-6)cur=turns.length-1;
+  else{
+    const line=st+Math.min(110,Math.max(36,ch*0.25));
+    for(let i=0;i<turns.length;i++){
+      if(turns[i].top==null)continue;
+      if(turns[i].top<=line)cur=i;else break;
+    }
+  }
+  let curHead=-1;
+  const t=turns[cur];
+  if(t&&t.headings.length){
+    const hline=st+Math.min(130,Math.max(48,ch*0.3));
+    for(let h=0;h<t.headings.length;h++){
+      if(t.headings[h].top!=null&&t.headings[h].top<=hline)curHead=h;else break;
+    }
+  }
+  const prev=chatNav.cur,prevH=chatNav.curHead;
+  chatNav.cur=cur;chatNav.curHead=curHead;
+  if(force||prev!==cur){
+    $$('#navMarks .nav-mark').forEach(el=>el.classList.toggle('active',Number(el.dataset.turn)===cur));
+    $$('#tocList .toc-item').forEach(el=>el.classList.toggle('active',Number(el.dataset.turn)===cur));
+    const activeItem=$('#tocList .toc-item.active'),list=$('#tocList');
+    if(activeItem&&list&&!chatNav.query){
+      const ar=activeItem.getBoundingClientRect(),lr=list.getBoundingClientRect();
+      if(ar.top<lr.top+8)list.scrollTop+=ar.top-lr.top-8;
+      else if(ar.bottom>lr.bottom-8)list.scrollTop+=ar.bottom-lr.bottom+8;
+    }
+    updateTocSub();
+  }
+  if(force||prev!==cur||prevH!==curHead){
+    const curHid=(t&&curHead>=0&&t.headings[curHead])?t.headings[curHead].id:'';
+    $$('#tocList .toc-sub-btn').forEach(el=>el.classList.toggle('on',el.dataset.turn===String(cur)&&el.dataset.hid===curHid));
+  }
+  const latest=$('#navLatest');
+  if(latest)latest.classList.toggle('show',turns.length>0&&sh-ch>120&&sh-st-ch>220);
+  const pv=$('#navPrev'),nx=$('#navNext');
+  if(pv)pv.disabled=cur<=0;
+  if(nx)nx.disabled=cur>=turns.length-1;
+}
+function onMsgsScroll(){
+  if(chatNav.raf)return;
+  chatNav.raf=requestAnimationFrame(()=>{chatNav.raf=0;updateChatNavCurrent(false);});
+}
+function flashJump(el){
+  if(!el)return;
+  $$('.msg.jump-flash').forEach(x=>x.classList.remove('jump-flash'));
+  el.classList.add('jump-flash');
+  setTimeout(()=>el.classList.remove('jump-flash'),1600);
+}
+function scrollMsgsTo(top,smooth){
+  const msgs=$('#msgs');if(!msgs)return;
+  top=Math.max(0,Math.min(msgs.scrollHeight-msgs.clientHeight,Math.round(top)));
+  const dist=Math.abs(msgs.scrollTop-top);
+  if(!smooth||dist>msgs.clientHeight*2.2){
+    const prev=msgs.style.scrollBehavior;
+    msgs.style.scrollBehavior='auto';
+    msgs.scrollTop=top;
+    msgs.style.scrollBehavior=prev;
+    updateChatNavCurrent(true);
+  }else msgs.scrollTo({top,behavior:'smooth'});
+}
+function jumpToTurn(i){
+  const turns=chatNav.turns;
+  const t=turns[i];if(!t)return;
+  measureChatNav();
+  if(t.top!=null)scrollMsgsTo(t.top-14,true);
+  flashJump(t.el);
+  chatNav.cur=i;chatNav.curHead=-1;
+  updateChatNavCurrent(true);
+  if(chatNav.open&&window.innerWidth<=820)toggleChatToc(false);
+}
+function jumpToHeading(turnIdx,hid){
+  const t=chatNav.turns[turnIdx];if(!t)return;
+  const hi=t.headings.findIndex(h=>h.id===hid);if(hi<0)return;
+  measureChatNav();
+  const h=t.headings[hi];
+  if(h.top!=null)scrollMsgsTo(h.top-18,true);
+  flashJump(t.el);
+  chatNav.cur=turnIdx;chatNav.curHead=hi;
+  updateChatNavCurrent(true);
+  if(chatNav.open&&window.innerWidth<=820)toggleChatToc(false);
+}
+function jumpToBottom(){
+  const msgs=$('#msgs');if(!msgs)return;
+  scrollMsgsTo(msgs.scrollHeight,true);
+}
+function navStep(delta){
+  const turns=chatNav.turns;if(!turns.length)return;
+  const cur=chatNav.cur<0?0:chatNav.cur;
+  const next=Math.min(turns.length-1,Math.max(0,cur+delta));
+  if(next===cur&&chatNav.cur>=0)return;
+  jumpToTurn(next);
+}
+function toggleChatToc(open){
+  const toc=$('#chatToc'),mask=$('#tocMask'),btn=$('#btnNav');
+  chatNav.open=open===undefined?!chatNav.open:!!open;
+  if(toc)toc.classList.toggle('open',chatNav.open);
+  if(mask)mask.classList.toggle('show',chatNav.open);
+  if(btn)btn.classList.toggle('on',chatNav.open);
+  if(chatNav.open){
+    renderTocList();
+    updateChatNavCurrent(true);
+    const inp=$('#tocSearch');if(inp)setTimeout(()=>inp.focus(),260);
+  }
+}
+function showNavPreview(i,markEl){
+  const t=chatNav.turns[i],pv=$('#navPreview'),body=$('#chatBody');
+  if(!t||!pv||!body||!markEl)return;
+  const meta=[];
+  if(t.chars)meta.push(`<span>回答 ${t.chars} 字</span>`);
+  if(t.headings.length)meta.push(`<span>${t.headings.length} 个小节</span>`);
+  if(t.atts)meta.push(`<span>${t.atts} 个附件</span>`);
+  meta.push('<span>点击跳转</span>');
+  pv.innerHTML=`<div class="np-hd"><span class="np-num">${t.note?'压缩笔记':'第 '+(i+1)+' 问'}</span><span>${t.ts?esc(fmtTime(t.ts)):''}</span></div>
+    <div class="np-q">${esc(t.qOne||'（空提问）')}</div>
+    <div class="np-meta">${meta.join('')}</div>`;
+  pv.classList.add('show');
+  const br=body.getBoundingClientRect(),mr=markEl.getBoundingClientRect();
+  const h=pv.offsetHeight||110;
+  let top=mr.top+mr.height/2-br.top-h/2;
+  top=Math.max(8,Math.min(br.height-h-8,top));
+  pv.style.top=Math.round(top)+'px';
+}
+function hideNavPreview(){const pv=$('#navPreview');if(pv)pv.classList.remove('show');}
 /* ---------- 附件解析 ---------- */
 const TEXT_EXT=new Set(('txt md markdown mdown csv tsv json jsonl ndjson log xml html htm yaml yml ini conf cfg toml properties env py js mjs cjs ts tsx jsx java c h cc cpp hpp cs go rs rb php sh bash zsh sql css scss less vue svelte kt kts swift m mm r lua pl pm tex bib dockerfile makefile bat ps1 vbs pas asm s proto graphql prisma tf').split(' '));
 const IMG_EXT=new Set(['png','jpg','jpeg','gif','webp','bmp','svg','avif','ico','tif','tiff']);
@@ -2562,7 +2950,7 @@ function buildParams(){
       <button class="btn sm" id="btnExportAll">${icon('download')}导出全部会话</button>
       <button class="btn sm danger" id="btnClearAll">${icon('trash')}清空全部会话</button>
     </div>
-    <div class="note" style="margin-top:8px">会话只存在本机浏览器里，不会上传。图片原图仅在本次打开期间可用，存储紧张时只保留缩略图。</div>
+    <div class="note" style="margin-top:8px">会话与图片原图保存在本机浏览器的 IndexedDB 里，不会上传；IndexedDB 不可用时回退 localStorage，空间紧张时只保留缩略图。</div>
   </div>`;
 }
 function syncParams(){
@@ -2856,6 +3244,41 @@ function bindEvents(){
   $('#btnMonitor').onclick=()=>window.open('模型监控.html','_blank');
   $('#btnCompress').onclick=compressSession;
   $('#paramChip').onclick=()=>{state.cfg.panelOpen=true;saveCfg();applyLayout();setTab('params');};
+  $('#msgs').addEventListener('scroll',onMsgsScroll,{passive:true});
+  $('#btnNav').onclick=()=>toggleChatToc();
+  $('#tocClose').onclick=()=>toggleChatToc(false);
+  $('#tocMask').onclick=()=>toggleChatToc(false);
+  $('#tocTop').onclick=()=>jumpToTurn(0);
+  $('#tocBottom').onclick=jumpToBottom;
+  $('#navLatest').onclick=jumpToBottom;
+  $('#navPrev').onclick=()=>navStep(-1);
+  $('#navNext').onclick=()=>navStep(1);
+  $('#navMarks').addEventListener('click',e=>{const m=e.target.closest('.nav-mark');if(m)jumpToTurn(Number(m.dataset.turn));});
+  $('#navMarks').addEventListener('mouseover',e=>{const m=e.target.closest('.nav-mark');if(m)showNavPreview(Number(m.dataset.turn),m);});
+  $('#navMarks').addEventListener('mouseleave',hideNavPreview);
+  $('#tocSearch').addEventListener('input',()=>renderTocList());
+  $('#tocSearch').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){const first=$('#tocList .toc-item');if(first){e.preventDefault();jumpToTurn(Number(first.dataset.turn));}}
+    else if(e.key==='Escape'){e.stopPropagation();toggleChatToc(false);}
+  });
+  $('#tocList').addEventListener('click',e=>{
+    const sb=e.target.closest('.toc-sub-btn');
+    if(sb){e.preventDefault();e.stopPropagation();jumpToHeading(Number(sb.dataset.turn),sb.dataset.hid);return;}
+    if(e.target.closest('.toc-subs'))return;
+    const item=e.target.closest('.toc-item');
+    if(item)jumpToTurn(Number(item.dataset.turn));
+  });
+  if(window.ResizeObserver){
+    const ro=new ResizeObserver(()=>{
+      if(chatNav.measRaf)return;
+      chatNav.measRaf=requestAnimationFrame(()=>{
+        chatNav.measRaf=0;
+        if(!chatNav.turns.length)return;
+        measureChatNav();renderNavMarks();updateChatNavCurrent(true);
+      });
+    });
+    ro.observe($('#msgsInner'));ro.observe($('#msgs'));
+  }
   $$('#panelTabs button').forEach(b=>{
     const map={params:'sliders',prompts:'book',batch:'list',diag:'zap'};
     b.innerHTML=icon(map[b.dataset.tab])+b.textContent;
@@ -2920,6 +3343,10 @@ function bindEvents(){
     });
   }
   document.addEventListener('keydown',e=>{
+    if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!$('.mask')){
+      e.preventDefault();navStep(e.key==='ArrowUp'?-1:1);return;
+    }
+    if(e.key==='Escape'&&chatNav.open&&!$('.mask')){toggleChatToc(false);return;}
     if(e.key==='Escape'&&state.sending&&!$('.mask')){stopGen();return;}
     const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
     if(mod&&k==='n'){e.preventDefault();newChat();}
@@ -2943,6 +3370,12 @@ async function init(){
   $('#btnExport').innerHTML=icon('download');
   $('#btnMonitor').innerHTML=icon('pulse');
   $('#btnCompress').innerHTML=icon('compress');
+  $('#btnNav').innerHTML=icon('compass')+'<span class="nav-badge hidden" id="navBadge"></span>';
+  $('#tocTitle').innerHTML=icon('compass')+'<span>会话导航</span>';
+  $('#tocClose').innerHTML=icon('x');
+  $('#navPrev').innerHTML=icon('chevU');
+  $('#navNext').innerHTML=icon('chevD');
+  $('#navLatest').innerHTML=icon('chevD')+'<span>回到最新</span>';
   $('#btnPanel').innerHTML=icon('panelR');
   $('#btnFile').innerHTML=icon('clip');
   $('#btnImage').innerHTML=icon('image');
