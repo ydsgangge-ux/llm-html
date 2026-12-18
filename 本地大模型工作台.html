@@ -201,6 +201,15 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .ctx-fill{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--acc));transition:width .3s}
 .ctx-fill.warn{background:var(--warn)}
 .ctx-fill.err{background:var(--err)}
+.ctx-alert{flex:none;display:none;align-items:center;gap:9px;padding:8px 16px;background:rgba(245,176,65,.09);border-top:1px solid rgba(245,176,65,.32);color:var(--warn);font-size:12.5px}
+.ctx-alert.show{display:flex}
+.ctx-alert.hot{background:rgba(255,107,107,.1);border-top-color:rgba(255,107,107,.35);color:var(--err)}
+.ctx-alert-ic{display:flex;flex:none}
+.ctx-alert-ic svg{width:16px;height:16px}
+.ctx-alert-txt{flex:1;min-width:0;line-height:1.55}
+.ctx-alert-txt b{font-weight:600}
+.ctx-alert-acts{display:flex;gap:6px;flex:none}
+.ctx-alert .btn{padding:4px 10px;font-size:12px}
 
 /* 输入区 */
 .composer{flex:none;padding:10px 16px 14px;background:var(--bg)}
@@ -507,6 +516,14 @@ details.faq .in code{font-family:var(--mono);font-size:11.5px;background:var(--p
       <div class="ctx-track"><div class="ctx-fill" id="ctxFill"></div></div>
       <span id="ctxRight"></span>
     </div>
+    <div class="ctx-alert" id="ctxAlert">
+      <span class="ctx-alert-ic" id="ctxAlertIc"></span>
+      <div class="ctx-alert-txt" id="ctxAlertTxt"></div>
+      <div class="ctx-alert-acts">
+        <button class="btn primary" id="ctxCompressBtn" type="button"></button>
+        <button class="btn" id="ctxDismissBtn" type="button">忽略</button>
+      </div>
+    </div>
 
     <footer class="composer" id="composer">
       <div class="composer-inner">
@@ -624,6 +641,7 @@ const DEFAULTS={
   contextLimit:1048576,dailyLimit:1000,
   temperature:0.5,topP:0.95,maxTokens:2048,presencePenalty:0,frequencyPenalty:0,
   stream:true,thinking:false,vision:true,autoTrim:true,
+  autoRemind:true,remindThreshold:80,autoCompress:false,
   systemPrompt:'你是一个严谨、务实的工程文档助手。回答要点清晰、结论明确；引用原文时保持原句；不确定的地方直接说明不确定，不要编造。',
   theme:'dark',ocrLang:'chi_sim+eng',ocrUrl:'',pdfJsUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs',asrModel:'whisper-1',
   sideOpen:true,panelOpen:true
@@ -652,7 +670,8 @@ const state={
   cfg:loadCfg(),sessions:lsGet(LS.sessions,[]),activeId:null,pending:[],sending:false,abort:null,
   models:[],quota:loadQuota(),prompts:loadPrompts(),
   batch:{running:false,results:[],abort:null},
-  rec:null,tab:'params',conn:null,warnedQuota:false,lib:{ocr:null,pdf:null},lastDropped:0
+  rec:null,tab:'params',conn:null,warnedQuota:false,lib:{ocr:null,pdf:null},lastDropped:0,
+  compressing:false,ctxDismiss:null,ctxWarnedSid:'',autoCompressTry:''
 };
 if(!Array.isArray(state.sessions))state.sessions=[];state.storage='localStorage';
 
@@ -1144,16 +1163,63 @@ function updateStreaming(m){
 }
 let rafPending=false;
 function scheduleStream(m){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;updateStreaming(m);});}
-function renderCtx(){
-  const s=curSession(),c=state.cfg;
-  const msgs=s?buildApiMessages(s):[];
+function ctxBudget(){
+  const c=state.cfg;
+  return Math.max(2000,(+c.contextLimit||0)-(+c.maxTokens||0)-512);
+}
+function ctxUsage(){
+  const s=curSession(),c=state.cfg,limit=Math.max(1,+c.contextLimit||1),budget=ctxBudget();
+  if(!s||!s.messages||!s.messages.length)return {used:0,limit,budget,pct:0,effPct:0,dropped:0,over:false,empty:true};
+  const msgs=buildApiMessages(s);
   const used=msgs.reduce((a,m)=>a+msgTokens(m),0);
-  const limit=Math.max(1,c.contextLimit);
   const pct=clamp(used/limit*100,0,100);
-  const fill=$('#ctxFill');fill.style.width=pct.toFixed(2)+'%';
-  fill.className='ctx-fill'+(pct>90?' err':pct>70?' warn':'');
-  $('#ctxTxt').innerHTML=`上下文约 <b style="color:var(--text)">${used.toLocaleString()}</b> / ${limit.toLocaleString()} token（${pct<0.1&&used?'<0.1':pct.toFixed(1)}%）`;
-  $('#ctxRight').textContent=state.lastDropped?`已自动裁剪最早 ${state.lastDropped} 条消息`:'';
+  const effPct=clamp(used/budget*100,0,100);
+  return {used,limit,budget,pct,effPct,dropped:state.lastDropped||0,over:!!state.overLimit,empty:false};
+}
+function ctxThreshold(){return clamp(Math.round(+(state.cfg.remindThreshold||80)),50,98);}
+function ctxNeedsCompress(u){
+  return Math.max(u.pct,u.effPct)>=ctxThreshold()||u.dropped>0||u.over;
+}
+function renderCtx(){
+  const u=ctxUsage();
+  const fill=$('#ctxFill');fill.style.width=u.pct.toFixed(2)+'%';
+  fill.className='ctx-fill'+(u.pct>90?' err':u.pct>70?' warn':'');
+  $('#ctxTxt').innerHTML=`上下文约 <b style="color:var(--text)">${u.used.toLocaleString()}</b> / ${u.limit.toLocaleString()} token（${u.pct<0.1&&u.used?'<0.1':u.pct.toFixed(1)}%）`;
+  $('#ctxRight').textContent=u.dropped?`已自动裁剪最早 ${u.dropped} 条消息`:'';
+  updateCtxReminder(u);
+}
+function updateCtxReminder(u){
+  const alert=$('#ctxAlert');if(!alert)return;
+  const s=curSession();
+  if(!s||u.empty||(!state.cfg.autoRemind&&!state.cfg.autoCompress)){
+    alert.classList.remove('show');return;
+  }
+  if(state.ctxDismiss&&state.ctxDismiss.sid!==s.id)state.ctxDismiss=null;
+  const level=Math.max(u.pct,u.effPct);
+  const hit=ctxNeedsCompress(u);
+  if(!hit){
+    state.ctxDismiss=null;
+    if(state.ctxWarnedSid===s.id)state.ctxWarnedSid='';
+    alert.classList.remove('show');return;
+  }
+  if(state.ctxDismiss&&state.ctxDismiss.sid===s.id&&level<state.ctxDismiss.level+5&&!u.dropped&&!u.over){
+    alert.classList.remove('show');return;
+  }
+  alert.classList.add('show');
+  alert.classList.toggle('hot',u.over||u.dropped>0||level>=100);
+  const pctTxt=Math.min(999,level).toFixed(0);
+  let msg;
+  if(u.dropped>0)msg=`上下文超限，已自动裁剪最早 <b>${u.dropped}</b> 条消息；继续对话会越来越慢，并可能继续丢失历史。`;
+  else if(u.over)msg=`上下文已超出上限（约 <b>${u.used.toLocaleString()}</b> token），模型可能报错。`;
+  else msg=`上下文已占可用预算 <b>${pctTxt}%</b>（约 ${u.used.toLocaleString()} token），继续对话会变慢${state.cfg.autoTrim?'并可能开始裁剪最早消息':''}。`;
+  const tail=state.cfg.autoCompress?'已达阈值，回复结束后将自动压缩为笔记。':'可以一键压缩为结构化笔记。';
+  $('#ctxAlertTxt').innerHTML=msg+' '+tail;
+  const btn=$('#ctxCompressBtn');
+  if(btn){btn.disabled=!!state.compressing;btn.title='把当前会话压缩成笔记';}
+  if(state.cfg.autoRemind&&!state.cfg.autoCompress&&state.ctxWarnedSid!==s.id){
+    state.ctxWarnedSid=s.id;
+    toast(u.dropped>0||u.over?`上下文已超限，已丢弃最早 ${u.dropped} 条消息，建议压缩成笔记。`:`上下文已占可用预算 ${pctTxt}%，建议压缩成笔记。`,'warn',5600);
+  }
 }
 
 /* ---------- 会话导航：时间轴 + 问答目录 ---------- */
@@ -2539,6 +2605,7 @@ async function runAssistant(){
     else am.error=friendlyError(e);
   }
   saveSessions();renderMessages();setSending(false);
+  if(state.cfg.autoCompress)setTimeout(maybeAutoCompress,300);
 }
 async function send(){
   if(state.sending)return;
@@ -2599,16 +2666,24 @@ async function delMsg(id){
   if(m.role==='user'&&s.messages[i]&&s.messages[i].role==='assistant')s.messages.splice(i,1);
   touch(s);renderMessages();
 }
-async function compressSession(){
+async function compressSession(opts){
+  opts=opts||{};
+  const auto=!!opts.auto;
   const s=curSession();
-  if(!s||!s.messages.length)return toast('当前会话还没有内容','warn');
-  if(state.sending)return toast('正在生成中，稍后再试','warn');
-  const ok=await confirmBox('会把当前会话的全部内容交给模型压缩成一份笔记，然后用笔记替换历史消息。<br>长会话第一次读入可能要等一会儿。','开始压缩',false);
-  if(!ok)return;
+  if(!s||!s.messages.length){if(!opts.quiet)toast('当前会话还没有内容','warn');return false;}
+  if(state.sending||state.compressing){if(!opts.quiet)toast('正在生成或压缩中，稍后再试','warn');return false;}
+  if(!auto){
+    const ok=await confirmBox('会把当前会话的全部内容交给模型压缩成一份笔记，然后用笔记替换历史消息。<br>长会话第一次读入可能要等一会儿。','开始压缩',false);
+    if(!ok)return false;
+  }
   const transcript=s.messages.filter(m=>!m.error&&m.content).map(m=>(m.role==='user'?'【用户】':'【助手】')+(m.content||'')+(m.attachments||[]).map(attText).join('')).join('\n\n');
-  if(!transcript.trim())return toast('没有可压缩的内容','warn');
+  if(!transcript.trim()){if(!opts.quiet)toast('没有可压缩的内容','warn');return false;}
+  state.compressing=true;
+  if(auto)toast('正在压缩上下文…','info',4500);
   state.abort=new AbortController();setSending(true);
+  renderCtx();
   const sys=(state.cfg.systemPrompt||'').trim();
+  let ok=false;
   try{
     const res=await callChat({stream:false,maxTokens:4000,signal:state.abort.signal,messages:[
       {role:'system',content:sys||'你是一个严谨的助手。'},
@@ -2618,9 +2693,27 @@ async function compressSession(){
       {id:uid(),role:'user',note:true,content:res.text,attachments:[],ts:Date.now()},
       {id:uid(),role:'assistant',content:'已了解上下文，请继续提问。',ts:Date.now()}
     ];
-    bumpQuota();touch(s);toast('已压缩为笔记：'+res.text.length+' 字','ok');
-  }catch(e){if(e.name!=='AbortError')toast('压缩失败：'+friendlyError(e),'err',6500);}
-  setSending(false);renderMessages();renderSessionList();
+    bumpQuota();touch(s);
+    state.ctxDismiss=null;state.ctxWarnedSid='';state.autoCompressTry='';
+    toast('已压缩为笔记：'+res.text.length+' 字','ok');
+    ok=true;
+  }catch(e){
+    if(e.name==='AbortError'){if(!opts.quiet)toast('已取消压缩','info',2200);}
+    else toast('压缩失败：'+friendlyError(e),'err',6500);
+  }
+  state.compressing=false;
+  setSending(false);renderMessages();renderSessionList();renderCtx();
+  return ok;
+}
+function maybeAutoCompress(){
+  if(!state.cfg.autoCompress||state.sending||state.compressing)return;
+  const s=curSession();if(!s||!s.messages||!s.messages.length)return;
+  const u=ctxUsage();
+  if(!ctxNeedsCompress(u))return;
+  const key=s.id+':'+s.messages.length;
+  if(state.autoCompressTry===key)return;
+  state.autoCompressTry=key;
+  compressSession({auto:true,quiet:true});
 }
 
 /* ---------- 批量 ---------- */
@@ -2935,6 +3028,10 @@ function buildParams(){
       <div class="field"><label>上下文上限</label><input class="inp mono" id="fCtx" type="number" min="1000" step="1000"></div>
       <div class="field"><label>每日请求上限</label><input class="inp mono" id="fDaily" type="number" min="1" step="1"></div>
     </div>
+    <div class="sw"><div><b>超过阈值提醒压缩</b><span>上下文占用达到阈值时在输入框上方提醒</span></div><button class="toggle" id="tRemind"></button></div>
+    <div class="field"><label>提醒阈值 <b id="vRemind"></b></label><input type="range" id="fRemind" min="50" max="98" step="1"></div>
+    <div class="sw"><div><b>超过阈值自动压缩</b><span>回复结束后自动生成笔记并替换当前会话历史</span></div><button class="toggle" id="tAutoComp"></button></div>
+    <div class="note">自动压缩会额外调用一次模型并计一次请求额度，且会用笔记替换历史消息；重要会话建议先导出备份。</div>
   </div>
   <div class="card">
     <h4>多模态</h4>
@@ -2958,11 +3055,11 @@ function syncParams(){
   const set=(id,v)=>{const el=$('#'+id);if(el&&el.value!==String(v))el.value=v;};
   set('fApiType',c.apiType||'openai');set('fBase',c.baseUrl);set('fKey',c.apiKey);set('fModel',c.model);set('fSys',c.systemPrompt);
   set('fTemp',c.temperature);set('fTopP',c.topP);set('fMax',c.maxTokens);set('fPP',c.presencePenalty);set('fFP',c.frequencyPenalty);
-  set('fCtx',c.contextLimit);set('fDaily',c.dailyLimit);set('fOcrLang',c.ocrLang);set('fOcrUrl',c.ocrUrl);set('fPdfUrl',c.pdfJsUrl);set('fAsr',c.asrModel);
+  set('fCtx',c.contextLimit);set('fDaily',c.dailyLimit);set('fRemind',c.remindThreshold);set('fOcrLang',c.ocrLang);set('fOcrUrl',c.ocrUrl);set('fPdfUrl',c.pdfJsUrl);set('fAsr',c.asrModel);
   const t=(id,v)=>{const el=$('#'+id);if(el)el.textContent=v;};
-  t('vTemp',c.temperature);t('vTopP',c.topP);t('vMax',c.maxTokens);
+  t('vTemp',c.temperature);t('vTopP',c.topP);t('vMax',c.maxTokens);t('vRemind',(c.remindThreshold||80)+'%');
   const tg=(id,on)=>{const el=$('#'+id);if(el)el.classList.toggle('on',!!on);};
-  tg('tStream',c.stream);tg('tThink',c.thinking);tg('tVision',c.vision);tg('tTrim',c.autoTrim);
+  tg('tStream',c.stream);tg('tThink',c.thinking);tg('tVision',c.vision);tg('tTrim',c.autoTrim);tg('tRemind',c.autoRemind);tg('tAutoComp',c.autoCompress);
   const dl=$('#modelList');if(dl)dl.innerHTML=state.models.map(m=>`<option value="${esc(m)}"></option>`).join('');
   const preset=$('#fSysPreset');
   if(preset)preset.innerHTML='<option value="">从指令库选系统提示词…</option>'+state.prompts.filter(p=>p.sys).map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join('');
@@ -2989,6 +3086,7 @@ function bindParams(){
   upd('fMax','maxTokens',{num:true,min:16,header:true,ctx:true});
   upd('fPP','presencePenalty',{num:true});upd('fFP','frequencyPenalty',{num:true});
   upd('fCtx','contextLimit',{num:true,min:1000,ctx:true});upd('fDaily','dailyLimit',{num:true,min:1});
+  upd('fRemind','remindThreshold',{num:true,min:50,ctx:true});
   upd('fOcrLang','ocrLang');upd('fOcrUrl','ocrUrl');upd('fPdfUrl','pdfJsUrl');upd('fAsr','asrModel');
   box.addEventListener('click',e=>{
     const b=e.target.closest('[data-base]');
@@ -3021,6 +3119,11 @@ function bindParams(){
     renderTray();toast('已改为直接发送图片。如果模型不支持，会自动退回 OCR。','info',4000);
   });
   tog('tTrim','autoTrim',renderCtx);
+  tog('tRemind','autoRemind',()=>renderCtx());
+  tog('tAutoComp','autoCompress',()=>{
+    renderCtx();
+    toast(c.autoCompress?'已开启自动压缩：上下文达到阈值后会在回复结束时自动压缩为笔记。':'已关闭自动压缩','info',4200);
+  });
   $('#btnTest').onclick=async()=>{
     const out=$('#testOut');out.textContent='测试中…';
     const r=await testConnection();
@@ -3242,7 +3345,13 @@ function bindEvents(){
     ]);
   };
   $('#btnMonitor').onclick=()=>window.open('模型监控.html','_blank');
-  $('#btnCompress').onclick=compressSession;
+  $('#btnCompress').onclick=()=>compressSession();
+  $('#ctxCompressBtn').onclick=()=>compressSession({auto:true});
+  $('#ctxDismissBtn').onclick=()=>{
+    const s=curSession(),u=ctxUsage();
+    state.ctxDismiss={sid:s?s.id:'',level:Math.max(u.pct,u.effPct)};
+    renderCtx();
+  };
   $('#paramChip').onclick=()=>{state.cfg.panelOpen=true;saveCfg();applyLayout();setTab('params');};
   $('#msgs').addEventListener('scroll',onMsgsScroll,{passive:true});
   $('#btnNav').onclick=()=>toggleChatToc();
@@ -3370,6 +3479,9 @@ async function init(){
   $('#btnExport').innerHTML=icon('download');
   $('#btnMonitor').innerHTML=icon('pulse');
   $('#btnCompress').innerHTML=icon('compress');
+  $('#ctxAlertIc').innerHTML=icon('alert');
+  $('#ctxCompressBtn').innerHTML=icon('compress')+'一键压缩';
+  $('#ctxDismissBtn').textContent='忽略';
   $('#btnNav').innerHTML=icon('compass')+'<span class="nav-badge hidden" id="navBadge"></span>';
   $('#tocTitle').innerHTML=icon('compass')+'<span>会话导航</span>';
   $('#tocClose').innerHTML=icon('x');
