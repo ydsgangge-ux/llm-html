@@ -1,5 +1,5 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0."
-node 监控服务.js
+node monitor-server.js
 pause
