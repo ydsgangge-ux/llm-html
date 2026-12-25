@@ -936,6 +936,31 @@ function apiUrl(path){
   if(state.cfg.apiType==='ollama')return joinUrl(state.cfg.baseUrl,path==='chat/completions'?'api/chat':path==='models'?'api/tags':path);
   return joinUrl(state.cfg.baseUrl,path);
 }
+/* 本页如果是通过本机网关（q4代理.js，默认 http://127.0.0.1:8011）打开的：
+   接口地址指向网关本身 http://127.0.0.1:8011/v1，真实上游由网关配置决定；
+   Key 和模型名从网关配置里带出来。这样和 8010/8080 入口的用法完全一致。 */
+async function gwInit(){
+  try{
+    if(location.protocol!=='http:'||!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname))return;
+    const r=await fetch(location.origin+'/__gw/ping',{cache:'no-store'});
+    if(!r.ok)return;
+    const p=await r.json();
+    if(!p||p.app!=='llm-gateway')return;
+    state.gw={origin:location.origin};
+    let j=null;
+    try{const cr=await fetch(location.origin+'/__gw/config',{cache:'no-store'});j=await cr.json();}catch(e){}
+    const shouldBase=location.origin+'/v1';
+    const cur=String(state.cfg.baseUrl||'').trim();
+    let curLoop=false;
+    try{curLoop=/^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(cur).hostname);}catch(e){}
+    if(!cur||!curLoop){state.cfg.baseUrl=shouldBase;}
+    if(j&&j.configured){
+      if(!state.cfg.model&&j.model)state.cfg.model=j.model;
+      if(!state.cfg.apiKey&&j.apiKey)state.cfg.apiKey=j.apiKey;
+    }
+    saveCfg();
+  }catch(e){}
+}
 function estTokens(s){
   s=String(s||'');let cjk=0,o=0;
   for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);
@@ -1264,7 +1289,7 @@ function welcomeHtml(){
   return `<div class="welcome">
     <div class="hero">${icon('bot')}</div>
     <h2>本地大模型工作台</h2>
-    <p>${connected?'已连接 '+esc(c.model||'本地模型')+'，可以直接开始对话。':'支持 Ollama、LM Studio、llama.cpp、vLLM、LocalAI、Jan、GPT4All、Xinference 等本地服务。'}</p>
+    <p>${connected?'已连接 '+esc(c.model||'本地模型')+'，可以直接开始对话。':'支持 Ollama、LM Studio、llama.cpp、vLLM 等本机服务；局域网 / 内网模型：先双击 启动代理.bat，在网关配置页填接口地址、API Key、模型名，本页会自动用本机网关（http://127.0.0.1:8011/v1）连上。'}</p>
     <div class="w-actions">
       <button class="btn primary" data-connect-local>${icon('plug')}一键连接本地模型</button>
       <button class="btn" data-open-settings>${icon('sliders')}手动配置</button>
@@ -2214,7 +2239,9 @@ function friendlyError(e){
   if(/Failed to fetch|NetworkError|load failed/i.test(msg)){
     if(!state.cfg.baseUrl)return '尚未配置模型服务。点击「一键连接」自动扫描，或在参数面板填写地址。';
     if(state.cfg.apiType==='ollama')return '浏览器无法直连 Ollama：请确认服务已启动，并允许当前页面跨域访问（例如设置 OLLAMA_ORIGINS=* 后重启 Ollama）。';
-    return '连不上模型服务：请确认地址和端口正确、服务已启动，并检查服务端是否允许浏览器跨域访问（CORS）。';
+    if(/:8011\b/.test(state.cfg.baseUrl||''))return '连不上模型服务：本机代理（q4代理.js）没启动，或网关里配的上游连不上。先双击 启动代理.bat，再看它的窗口提示。';
+    if(/:8010\b/.test(state.cfg.baseUrl||''))return '连不上服务：8010 公共入口会拒绝浏览器直连（带 Origin 会 403），这不是 Key 的问题。请改用 8080 个人入口，或先双击 启动代理.bat 再点「用本机网关」。';
+    return '连不上模型服务：检查地址、网络是否同内网；浏览器报 CORS / Failed to fetch 时，公共入口 8010 会拒绝带 Origin 的请求，要用 8080 个人入口，或先双击 启动代理.bat 走本机网关 http://127.0.0.1:8011/v1。';
   }
   if(e&&e.name==='AbortError')return '已停止';
   return msg;
@@ -4623,6 +4650,11 @@ function buildParams(){
       <input class="inp mono" id="fModel" list="modelList" placeholder="连接后自动选择，也可手动填写">
       <datalist id="modelList"></datalist>
     </div>
+    <div class="row" style="flex-wrap:wrap;margin-top:-2px">
+      <button class="btn sm" id="btnUseGw" type="button">用本机网关（127.0.0.1:8011/v1）</button>
+      <button class="btn sm" id="btnGwSetup" type="button">改网关上游 / Key</button>
+    </div>
+    <div class="note" style="margin-top:6px">局域网 / 内网模型：先双击 <code>启动代理.bat</code>，在网关配置页填<b>接口地址、API Key、模型名</b>（每人不同，存在自己电脑的 <code>网关配置.json</code>）；工作台这里保持 <code>http://127.0.0.1:8011/v1</code> 即可。浏览器不能直连公共入口 8010（带 Origin 会被拒 403）。</div>
     <div class="row">
       <button class="btn primary" id="btnTest">${icon('plug')}测试连接</button>
       <button class="btn" id="btnModels">${icon('refresh')}拉取模型</button>
@@ -4740,6 +4772,15 @@ function bindParams(){
     });
   };
   upd('fBase','baseUrl');upd('fKey','apiKey',{header:true});upd('fModel','model',{header:true});
+  $('#btnUseGw').onclick=()=>{
+    const gw=(state.gw&&state.gw.origin)||'http://127.0.0.1:8011';
+    c.baseUrl=gw+'/v1';c.apiType='openai';saveCfg();syncParams();renderHeader();
+    toast('接口地址已设为本机网关 '+gw+'/v1','ok',3600);
+  };
+  $('#btnGwSetup').onclick=()=>{
+    const gw=(state.gw&&state.gw.origin)||'http://127.0.0.1:8011';
+    window.open(gw+'/setup','_blank');
+  };
   $('#fBase').addEventListener('change',()=>{c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();});
   $('#fApiType').onchange=e=>{c.apiType=e.target.value;c.baseUrl=normalizeBase(c.baseUrl,c.apiType);saveCfg();syncParams();renderHeader();};
   $('#btnLocalConnect').onclick=openLocalConnect;
@@ -5219,7 +5260,7 @@ async function init(){
   if(window.innerWidth<=1180)state.cfg.panelOpen=false;
   if(window.innerWidth<=820)state.cfg.sideOpen=false;
   applyLayout();
-  buildParams();bindParams();syncParams();setTab('params');
+  buildParams();await gwInit();bindParams();syncParams();setTab('params');
   await loadSessions();
   await dirLoadAccess();
   if(!state.sessions.length)newSession();
@@ -5232,7 +5273,7 @@ async function init(){
       saveCfg();setConn('ok');syncParams();renderHeader();renderMessages();
     }).catch(()=>{setConn(state.cfg.apiKey&&state.cfg.apiKey.trim()?'err':'');});
   }else{
-    setTimeout(()=>toast('点击右上角「一键连接」，自动查找本机运行的大模型。','info',6000),400);
+    setTimeout(()=>toast('还没连模型：本机服务点右上角「一键连接」；局域网模型先双击 启动代理.bat，在打开的配置页里填接口地址、API Key、模型名。','info',7000),400);
   }
 }
 init();

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本机代理 · 连接配置</title>
+<style>
+:root{--bg:#0f1115;--bg2:#161a21;--bg3:#1d222b;--line:#2a3140;--txt:#e6ebf2;--sub:#93a0b4;--acc:#4c8dff;--ok:#34c98b;--warn:#f0b429;--err:#f2566a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -220px,#1b2740 0%,var(--bg) 60%);color:var(--txt);
+  font:14px/1.65 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:38px 18px 60px}
+.wrap{width:100%;max-width:720px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#4c8dff,#7b5cff);display:grid;place-items:center;font-size:19px}
+h1{font-size:19px;margin:0}
+.sub{color:var(--sub);font-size:12.5px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+.field{margin-bottom:16px}
+label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:7px}
+label b{color:var(--txt);font-weight:600}
+.inp{width:100%;background:var(--bg3);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;
+  font-size:13.5px;outline:none;font-family:ui-monospace,Consolas,monospace}
+.inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(76,141,255,.15)}
+.row{display:flex;gap:9px}
+.row .inp{flex:1}
+.btn{border:1px solid var(--line);background:var(--bg3);color:var(--txt);border-radius:10px;padding:10px 16px;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#232a35}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#2f6fe0);border-color:transparent;font-weight:600}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:default}
+.note{color:var(--sub);font-size:12px;line-height:1.7;margin-top:7px}
+.note code{background:#0d1016;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#a9c4ff}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+#out{margin-top:14px;font-size:13px;line-height:1.8;display:none;border-radius:10px;padding:12px 14px;background:var(--bg3);border:1px solid var(--line);white-space:pre-wrap;word-break:break-all}
+#out.ok{border-color:rgba(52,201,139,.5);background:rgba(52,201,139,.08)}
+#out.err{border-color:rgba(242,86,106,.5);background:rgba(242,86,106,.08)}
+#out.warn{border-color:rgba(240,180,41,.5);background:rgba(240,180,41,.08)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.chip{background:#202836;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer;font-family:ui-monospace,Consolas,monospace}
+.chip:hover{border-color:var(--acc);color:#bcd3ff}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.badge{font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.badge.on{color:var(--ok);border-color:rgba(52,201,139,.45)}
+a{color:#7fb0ff;text-decoration:none}
+.steps{display:grid;gap:9px}
+.step{display:flex;gap:10px;font-size:12.8px;color:#c3cddd}
+.num{flex:0 0 20px;height:20px;border-radius:50%;background:#243145;color:#9dc0ff;font-size:11.5px;display:grid;place-items:center;margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div class="logo">⇄</div>
+    <div>
+      <h1>本机代理 · 连接配置</h1>
+      <div class="sub">填一次，工作台就能通过 127.0.0.1:8011 连局域网模型</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label><b>接口地址（Base URL）</b> <span style="opacity:.7">你们模型服务的真实地址</span></label>
+      <input class="inp" id="fUp" placeholder="http://192.168.1.216:8010" autocomplete="off" spellcheck="false">
+      <div class="note">公共入口 <code>8010</code> 配 <code>q4_</code> 开头的 Key；个人入口 <code>8080</code> 配 <code>sk-</code> 开头的 Key。带不带 <code>/v1</code> 都行，代理会自动处理。每人地址可能不同，改这里就行，不用改任何文件。</div>
+    </div>
+
+    <div class="field">
+      <label><b>API Key</b> <span style="opacity:.7">每人一个，别外传</span></label>
+      <div class="row">
+        <input class="inp" id="fKey" type="password" placeholder="q4_... 或 sk-..." autocomplete="off" spellcheck="false">
+        <button class="btn sm" id="btnEye" type="button">显示</button>
+      </div>
+      <div class="note">只保存在本机 <code>网关配置.json</code>，不上传。</div>
+    </div>
+
+    <div class="field">
+      <label><b>模型名称（Model）</b> <span style="opacity:.7">测试成功后点下面的模型名自动填入</span></label>
+      <input class="inp" id="fModel" placeholder="qwen4-35b-a3b" autocomplete="off" spellcheck="false">
+      <div class="chips" id="modelChips"></div>
+    </div>
+
+    <div class="acts">
+      <button class="btn" id="btnTest" type="button">测试连接</button>
+      <button class="btn primary" id="btnSave" type="button">保存并打开工作台</button>
+    </div>
+
+    <div id="out"></div>
+
+    <div class="bottom">
+      <span class="badge" id="gwBadge">正在读取代理状态…</span>
+      <a href="/" id="linkBench">直接打开工作台 →</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:10px"><b>使用方法</b></label>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><span>上面三项填完，点「测试连接」，看到<b>连接成功</b>再保存。</span></div>
+      <div class="step"><span class="num">2</span><span>保存后自动进工作台。工作台「参数」里的接口地址保持 <code>http://127.0.0.1:8011/v1</code> 就行，不需要填真实地址。</span></div>
+      <div class="step"><span class="num">3</span><span>以后要换地址 / Key / 模型，回到这个页面 <code>http://127.0.0.1:8011/setup</code> 改，刷新工作台即可。</span></div>
+      <div class="step"><span class="num">4</span><span>直接双击 <code>本地大模型工作台.html</code> 也能用，但地址要填 <code>http://127.0.0.1:8011/v1</code>；更方便的是双击 <code>启动代理.bat</code>，它会自动开好页面。</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var $ = function (s) { return document.querySelector(s); };
+
+function escH(t) {
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function show(kind, html) {
+  var o = $('#out');
+  o.className = kind || '';
+  o.innerHTML = html;
+  o.style.display = 'block';
+}
+
+function loadConfig() {
+  fetch('/__gw/config', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    $('#gwBadge').className = 'badge on';
+    $('#gwBadge').textContent = '代理在线 · ' + (j.gateway || '');
+    if (j.upstream) $('#fUp').value = j.upstream;
+    if (j.model) $('#fModel').value = j.model;
+    if (j.apiKey) $('#fKey').value = j.apiKey;
+    if (j.configured) {
+      show('', '当前已保存：<b>' + escH(j.upstream) + '</b>' + (j.model ? ' · 模型 <b>' + escH(j.model) + '</b>' : '') + '　要改就改上面的框，再点保存。');
+    }
+  }).catch(function (e) {
+    $('#gwBadge').textContent = '读不到代理状态';
+    show('err', '读不到配置：' + escH(e.message) + '\n确认这个页面是通过 启动代理.bat 打开的。');
+  });
+}
+
+$('#btnEye').onclick = function () {
+  var el = $('#fKey');
+  el.type = el.type === 'password' ? 'text' : 'password';
+  $('#btnEye').textContent = el.type === 'password' ? '显示' : '隐藏';
+};
+
+function renderModels(list) {
+  var box = $('#modelChips');
+  box.innerHTML = '';
+  (list || []).forEach(function (m) {
+    var c = document.createElement('span');
+    c.className = 'chip';
+    c.textContent = m;
+    c.onclick = function () { $('#fModel').value = m; };
+    box.appendChild(c);
+  });
+}
+
+$('#btnTest').onclick = function () {
+  var upstream = $('#fUp').value.trim();
+  if (!upstream) return show('err', '先填接口地址，例如 http://192.168.1.216:8010');
+  $('#btnTest').disabled = true;
+  show('', '正在连 ' + escH(upstream) + ' …');
+  fetch('/__gw/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upstream: upstream, apiKey: $('#fKey').value.trim() })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.ok) {
+      if (j.switched && j.upstream) $('#fUp').value = j.upstream;
+      var html = '✅ 连接成功（HTTP ' + j.status + '，' + j.ms + ' ms）\n地址：' + escH(j.upstream || upstream);
+      if (j.note) html += '\n' + escH(j.note);
+      if (j.models && j.models.length) {
+        html += '\n可用模型 ' + j.models.length + ' 个，点下面模型名填入：';
+        show('ok', html);
+        renderModels(j.models);
+        var cur = $('#fModel').value.trim();
+        if (!cur || j.models.indexOf(cur) < 0) $('#fModel').value = j.models[0];
+      } else {
+        show('warn', html + '\n' + (j.warn || '模型名请手动填。'));
+        renderModels([]);
+      }
+    } else {
+      show('err', '❌ ' + escH(j.error || '连接失败'));
+      renderModels([]);
+    }
+  }).catch(function (e) {
+    show('err', '❌ 测试请求失败：' + escH(e.message));
+  }).finally(function () { $('#btnTest').disabled = false; });
+};
+
+$('#btnSave').onclick = function () {
+  var upstream = $('#fUp').value.trim();
+  if (!upstream) return show('err', '接口地址不能为空');
+  $('#btnSave').disabled = true;
+  fetch('/__gw/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upstream: upstream, apiKey: $('#fKey').value.trim(), model: $('#fModel').value.trim() })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) { show('err', '❌ 保存失败：' + escH(j.error || '')); return; }
+    show('ok', '✅ 已保存，正在进入工作台…');
+    setTimeout(function () { location.href = '/'; }, 500);
+  }).catch(function (e) {
+    show('err', '❌ 保存失败：' + escH(e.message));
+  }).finally(function () { $('#btnSave').disabled = false; });
+};
+
+$('#fUp').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnTest').click(); });
+$('#fKey').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnTest').click(); });
+$('#fModel').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#btnSave').click(); });
+
+loadConfig();
+</script>
+</body>
+</html>

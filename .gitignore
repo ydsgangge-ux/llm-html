@@ -8,3 +8,4 @@ build/
 dist/
 node_modules/
 venv/
+网关配置.json
